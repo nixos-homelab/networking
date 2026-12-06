@@ -2,7 +2,7 @@
   description = "NixOS Homelab Networking Workloads";
   inputs = {
     systems.url = "github:nix-systems/default-linux";
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-mongodb-pin.url = "github:NixOS/nixpkgs/9b696460ac78b5ccfc17c854d8c976f20456e943";
     flake-parts.url = "github:hercules-ci/flake-parts";
     kube-generators.url = "github:farcaller/nix-kube-generators";
