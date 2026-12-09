@@ -28,11 +28,11 @@ in
     homelab.grafana.alerting.groups.cilium.rules = {
       policy-denied = g.alert {
         title = "Network policy denying traffic";
-        query = ''sum by (direction) (rate(cilium_drop_count_total{${agent}, reason="Policy denied"}[5m]))'';
+        query = ''sum by (direction) (increase(cilium_drop_count_total{${agent}, reason="Policy denied"}[5m]))'';
         above = 0;
         for = "15m";
         severity = "info";
-        summary = "Network policy drops {{ $values.B.Value }} packets/s ({{ $labels.direction }}): a pod is talking to something it isn't allowed to";
+        summary = "Network policy dropped {{ printf `%.0f` $values.B.Value }} packets in 5 minutes ({{ $labels.direction }}): a pod is talking to something it isn't allowed to";
         dashboardUid = "cluster";
       };
       drops = g.alert {
@@ -41,7 +41,7 @@ in
         above = 1;
         for = "15m";
         severity = "info";
-        summary = "Cilium drops {{ $values.B.Value }} packets/s for {{ $labels.reason }} ({{ $labels.direction }})";
+        summary = "Cilium drops {{ printf `%.2f` $values.B.Value }} packets/s for {{ $labels.reason }} ({{ $labels.direction }})";
         dashboardUid = "cluster";
       };
     };
