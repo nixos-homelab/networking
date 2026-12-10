@@ -21,8 +21,6 @@ pkgs.testers.runNixOSTest {
       networking.hostName = lib.mkForce "node";
       # On a real machine the data directory is a filesystem of its own, which exists before k3s starts
       homelab.k3s.dataDir = lib.mkForce "/var/lib/k3s";
-      # A VM boot imports every image, as the first boot of an installed system does
-      homelab.k3s.zstdImages = true;
       systemd.tmpfiles.rules = [ "d /var/lib/k3s 0700 root root -" ];
       homelab.unifi.enable = lib.mkForce false;
       # The monitoring stack is monitoring's to test
