@@ -7,21 +7,23 @@ with subtest("networking: without secrets the VPNs have no keys, which only take
     node.wait_until_succeeds("ip -4 route show default | grep -q .")
     node.fail("ip link show privacy-vpn")
 
+# NixOS loads the module at boot. Without it the pod's `ip link add` has to load it, which needs no capability
+node.succeed("rmmod wireguard")
+node.wait_for_unit("k3s.service")
+# admins-vpn's key, before its pod starts once the node is Ready: the kubelet retries a pod held up by a missing Secret
+# only on a later sync. Any 32 bytes make a WireGuard private key
+node.wait_until_succeeds(f"{kubectl} get namespace client-vpn", timeout=600)
+node.succeed(
+    f"{kubectl} -n client-vpn create secret generic client-vpn-private-keys"
+    " --from-literal=admins=$(head -c 32 /dev/urandom | base64) --dry-run=client -o yaml"
+    f" | {kubectl} apply -f -"
+)
+
 with subtest("networking: Cilium brings the node up dual-stack and Ready"):
-    node.wait_for_unit("k3s.service")
     node.wait_until_succeeds(f"{kubectl} wait node node --for=condition=Ready --timeout=10s", timeout=900)
     node.succeed(f"{kubectl} get node node -o jsonpath='{{.spec.podCIDRs}}' | grep -q :")
 
 with subtest("networking: client-vpn brings up WireGuard without SYS_MODULE"):
-    # NixOS loads the module at boot. Without it the pod's `ip link add` has to load it, which needs no capability
-    node.succeed("rmmod wireguard")
-    node.wait_until_succeeds(f"{kubectl} get namespace client-vpn", timeout=600)
-    # Any 32 bytes make a WireGuard private key
-    node.succeed(
-        f"{kubectl} -n client-vpn create secret generic client-vpn-private-keys"
-        " --from-literal=admins=$(head -c 32 /dev/urandom | base64) --dry-run=client -o yaml"
-        f" | {kubectl} apply -f -"
-    )
     node.wait_until_succeeds(f"{kubectl} -n client-vpn rollout status deploy/admins-vpn --timeout=10s", timeout=600)
     node.succeed(f"{kubectl} -n client-vpn exec deploy/admins-vpn -- wg show clients listen-port | grep -qx 51820")
     node.succeed("test -d /sys/module/wireguard")
