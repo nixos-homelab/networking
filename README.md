@@ -1,12 +1,12 @@
 # nixos-homelab-networking
 
 The networking base that ties the rest of the homelab together. Every
-workload across every `nixos-homelab-*` repo declares `allowIngress`/
-`allowEgress` on its [kubenix
+workload across every `nixos-homelab-*` repo declares who may reach its
+ports (`from`) and what it may reach (`allowEgress`) on its [kubenix
 workload](https://nixos-homelab.github.io/shared/kubenix/)
 -- this repo's `cilium` module is what actually enforces them as network
-policy; without it they're just labels. It also provides the CNI itself,
-inbound and outbound VPNs, routable IP pools, and DNS management.
+policy; without it they're just intent. It also provides the CNI itself,
+inbound and outbound VPNs, and DNS management.
 
 See the [Cilium network policies docs](https://nixos-homelab.github.io/networking/cilium/) for the
 policies this repo's `cilium` module gives kubenix pods and `lib.toPorts`, and
@@ -40,11 +40,11 @@ policies this repo's `cilium` module gives kubenix pods and `lib.toPorts`, and
 - **cilium**: the [Cilium](https://cilium.io) CNI, plus the LoadBalancer
   IP pool it hands out from -- see [the Cilium network policies docs](https://nixos-homelab.github.io/networking/cilium/) for
   the policies it gives the pods of kubenix submodules.
-- **routed-ippool**: a routable IPv4 pool for LoadBalancer services,
-  routed to the cluster from the LAN.
 - **client-vpn**: the inbound WireGuard gateway -- named access groups,
   each scoped to specific services or full cluster access, for remote
-  `kubectl`/service access.
+  `kubectl`/service access. Its endpoints get their addresses from a
+  LoadBalancer pool of their own, which the network routes to the
+  cluster and the clients reach outside the tunnel.
 - **privacy-vpn**: an outbound WireGuard tunnel to an external VPN
   provider, for routing a workload's egress traffic through it (e.g.
   `homelab-media`'s `rtorrent`).

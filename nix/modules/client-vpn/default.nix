@@ -58,6 +58,36 @@ in
   options.homelab.client-vpn = {
     enable = lib.mkEnableOption "the client VPN gateway";
     debug = lib.mkEnableOption "debug mode";
+    lbIpBlock4.cidr = lib.mkOption {
+      description = "IPv4 CIDR of the pool the VPN endpoints get their addresses from. Clients must reach it outside the tunnel, so it is a block of its own, apart from `homelab.cilium.lbIpBlock4`";
+      type = lib.types.nullOr lib.types.str;
+      default = "10.45.0.0/16";
+    };
+    lbIpBlock4.start = lib.mkOption {
+      description = "IPv4 range start of the pool of the VPN endpoints";
+      type = lib.types.nullOr lib.types.str;
+      default = "10.45.0.2";
+    };
+    lbIpBlock4.stop = lib.mkOption {
+      description = "IPv4 range end of the pool of the VPN endpoints";
+      type = lib.types.nullOr lib.types.str;
+      default = "10.45.0.254";
+    };
+    lbIpBlock6.cidr = lib.mkOption {
+      description = "IPv6 CIDR of the pool of the VPN endpoints";
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+    };
+    lbIpBlock6.start = lib.mkOption {
+      description = "IPv6 range start of the pool of the VPN endpoints";
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+    };
+    lbIpBlock6.stop = lib.mkOption {
+      description = "IPv6 range end of the pool of the VPN endpoints";
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+    };
     groups = lib.mkOption {
       description = "VPN client access groups, indexed by group name. Each group is a wireguard endpoint.";
       type = lib.types.attrsOf (
@@ -134,7 +164,6 @@ in
   };
   imports = [
     inputs.setup-secrets.nixosModules.default
-    self.nixosModules.routed-ippool
   ]
   ++ self.lib.importsApply [
     ./grafana.nix
@@ -142,12 +171,8 @@ in
     ./metrics.nix
   ];
   config = {
-    assertions =
-      (lib.optional cfg.enable {
-        assertion = config.homelab.routed-ippool.enable;
-        message = "Client VPN depends on the routed loadbalancer IP Pool module. Enable with `homelab.routed-ippool = { enable=true; lbIpBlock4.cidr = ...; }`";
-      })
-      ++ (lib.mapAttrsToList (
+    assertions = (
+      lib.mapAttrsToList (
         name: value:
         let
           names = builtins.attrNames (enabledPeerConfigs value.peers);
@@ -156,7 +181,8 @@ in
           assertion = builtins.length names <= 1;
           message = "The Client VPN group '${name}' has multiple peer configurations enabled (${lib.join ", " names}), this is not supported";
         }
-      ) cfg.groups);
+      ) cfg.groups
+    );
     networking.wireguard.interfaces = lib.mapAttrs' (name: value: {
       name = "homelab-${name}";
       value = {
@@ -255,6 +281,23 @@ in
       config = {
         kubernetes.resources = {
           namespaces.client-vpn.metadata.namespace = null;
+          ciliumLoadBalancerIPPools.vpn-endpoints = {
+            metadata.namespace = null;
+            spec.blocks =
+              lib.optional ccfg.enableIPv4 (
+                if cfg.lbIpBlock4.start != null then
+                  { inherit (cfg.lbIpBlock4) start stop; }
+                else
+                  { inherit (cfg.lbIpBlock4) cidr; }
+              )
+              ++ lib.optional ccfg.enableIPv6 (
+                if cfg.lbIpBlock6.start != null then
+                  { inherit (cfg.lbIpBlock6) start stop; }
+                else
+                  { inherit (cfg.lbIpBlock6) cidr; }
+              );
+            spec.serviceSelector.matchLabels."cluster.local/ippool" = "vpn-endpoints";
+          };
           configMaps.client-vpn = {
             metadata.labels."app.kubernetes.io/name" = "client-vpn";
             data = lib.mapAttrs' (group: spec: {
@@ -325,7 +368,7 @@ in
             lib.nameValuePair "${group}-vpn" {
               metadata = {
                 labels = labels group // {
-                  "cluster.local/ippool" = "routed";
+                  "cluster.local/ippool" = "vpn-endpoints";
                 };
                 annotations = {
                   "external-dns.alpha.kubernetes.io/hostname" = "${group}-vpn.${config.homelab.workloads.domain}";
@@ -356,10 +399,10 @@ in
               ports.wg = {
                 containerPort = listenPort;
                 protocol = "UDP";
+                # The world reaches it through world-to-client-vpn. A generated policy would select the pods by the
+                # instance name, which forcedLabels replaces
+                from = [ ];
               };
-              # The world reaches it through world-to-client-vpn. The policies of policyPorts would select the pods by the
-              # instance name, which forcedLabels replaces
-              policyPorts = [ ];
               container = {
                 image = "${image.buildArgs.name}:${image.imageTag}";
                 imagePullPolicy = "Never";

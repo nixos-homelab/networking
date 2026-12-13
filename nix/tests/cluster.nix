@@ -1,6 +1,6 @@
 # The networking modules on a one-node cluster under the NixOS test driver, as the manifests check configures them
 # (without UniFi, whose mongodb takes hours to build), with a host on the LAN beside it: Cilium brings the node up,
-# the VPNs come up without their secrets, the policies let through what they should
+# the VPNs come up without their secrets, the policies let through what they should and nothing else
 {
   self,
   inputs,
@@ -9,7 +9,12 @@
 pkgs.testers.runNixOSTest {
   name = "cluster";
   nodes.node =
-    { lib, ... }:
+    {
+      lib,
+      pkgs,
+      config,
+      ...
+    }:
     {
       imports =
         lib.attrValues inputs.homelab-shared.nixosModules
@@ -25,6 +30,43 @@ pkgs.testers.runNixOSTest {
       homelab.unifi.enable = lib.mkForce false;
       # The monitoring stack is monitoring's to test
       homelab.alloy.enable = lib.mkForce false;
+      # A workload to probe, behind a LoadBalancer address as the workloads the LAN reaches are: the port `lan` for the
+      # LAN alone, `web` for pods and, as the `ingressPort`, its Gateway
+      homelab.workloads.gatewayClassName = lib.mkForce "cilium";
+      homelab.cilium.network-policies.gatewayFrom = [ "local-lan" ];
+      homelab.kubernetes.submodules.instances.target = {
+        submodule = "workload";
+        config.kubernetes.resources.services.target.spec.type = "LoadBalancer";
+        args = {
+          ingressPort = 8002;
+          ports = {
+            lan = {
+              containerPort = 8001;
+              from = [ "local-lan" ];
+            };
+            web = 8002;
+          };
+          container = {
+            image = config.homelab.workloads.containerUtils;
+            imagePullPolicy = "Never";
+            args = [
+              ''
+                respond() {
+                  while read -r line && [[ ''${line%$'\r'} != "" ]]; do :; done
+                  printf 'HTTP/1.1 200 OK\r\nContent-Length: 3\r\nConnection: close\r\n\r\nok\n'
+                }
+                export -f respond
+                serve() { socat TCP6-LISTEN:$1,ipv6only=0,fork,reuseaddr EXEC:'bash -c respond'; }
+                serve 8001 &
+                serve 8002 &
+                wait
+              ''
+            ];
+          };
+        };
+      };
+      # For the certificate of the Gateway, which no issuer signs here
+      environment.systemPackages = [ pkgs.openssl ];
       # The test network is the LAN
       homelab.cilium.cidr-groups = {
         localLANCIDR4 = lib.mkForce "192.168.1.0/24";
@@ -48,7 +90,17 @@ pkgs.testers.runNixOSTest {
   nodes.lan =
     { pkgs, ... }:
     {
-      environment.systemPackages = [ pkgs.netcat ];
+      environment.systemPackages = [
+        pkgs.curl
+        pkgs.netcat
+      ];
+      # A second address outside the LAN and outside every private range: a host on the internet
+      networking.interfaces.eth1.ipv4.addresses = [
+        {
+          address = "203.0.113.10";
+          prefixLength = 24;
+        }
+      ];
       # For the pods allowed to reach the LAN
       networking.firewall.allowedTCPPorts = [ 8000 ];
     };

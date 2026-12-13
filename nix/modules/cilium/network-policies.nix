@@ -5,18 +5,72 @@
   ...
 }:
 let
+  ccfg = config.homelab.cluster;
   cfg = config.homelab.cilium.network-policies;
+  lan = config.homelab.cilium.cidr-groups;
   enable = config.homelab.cilium.enable && cfg.enable;
+  gateway.matchExpressions = [
+    {
+      key = "reserved:ingress";
+      operator = "Exists";
+    }
+  ];
+  # The LAN too: its IPv6 prefix is a public one more often than not
+  publiclyRoutable =
+    lib.optional ccfg.enableIPv4 {
+      cidr = "0.0.0.0/0";
+      except = [
+        "0.0.0.0/8"
+        "10.0.0.0/8"
+        "100.64.0.0/10"
+        "127.0.0.0/8"
+        "169.254.0.0/16"
+        "172.16.0.0/12"
+        "192.168.0.0/16"
+      ]
+      ++ lib.optional (lan.enable && lan.localLANCIDR4 != null) lan.localLANCIDR4;
+    }
+    ++ lib.optional ccfg.enableIPv6 {
+      cidr = "::/0";
+      except = [
+        "::1/128"
+        "fc00::/7"
+        "fe80::/10"
+      ]
+      ++ lib.optional (lan.enable && lan.localLANCIDR6 != null) lan.localLANCIDR6;
+    };
 in
 {
   options.homelab.cilium.network-policies = {
     enable = lib.mkEnableOption "Cilium clusterwide network policies";
+    gatewayFrom = lib.mkOption {
+      description = ''
+        Who may reach the Gateways besides the pods labeled `cluster.local/gateway-egress: allow`: `all` for any
+        source, or the names of CIDR groups, such as `local-lan`. Cilium checks no policy of the workload behind a
+        Gateway against a source that is no pod, so each of these reaches every workload with a Gateway.
+      '';
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      example = [ "local-lan" ];
+    };
   };
   config = {
     homelab.kubernetes.submodules.instances.networkpolicies = lib.mkIf enable {
       submodule = "manifest";
       config.kubernetes.resources = {
-        ciliumClusterwideNetworkPolicies = {
+        ciliumClusterwideNetworkPolicies = lib.listToAttrs (
+          map (
+            source:
+            lib.nameValuePair "gateway-from-${source}" {
+              metadata.namespace = null;
+              spec.endpointSelector = gateway;
+              spec.ingress = [
+                (if source == "all" then { fromEntities = [ "all" ]; } else { fromCIDRSet = [ { cidrGroupRef = source; } ]; })
+              ];
+            }
+          ) cfg.gatewayFrom
+        )
+        // {
           deny-all = {
             metadata.namespace = null;
             spec.endpointSelector = { };
@@ -57,12 +111,7 @@ in
           pod-to-internet = {
             metadata.namespace = null;
             spec.endpointSelector.matchLabels."cluster.local/internet-egress" = "allow";
-            spec.egress = [ { toEntities = [ "world" ]; } ];
-          };
-          pod-from-internet = {
-            metadata.namespace = null;
-            spec.endpointSelector.matchLabels."cluster.local/internet-ingress" = "allow";
-            spec.ingress = [ { fromEntities = [ "world" ]; } ];
+            spec.egress = [ { toCIDRSet = publiclyRoutable; } ];
           };
           pod-to-gateway = {
             metadata.namespace = null;
@@ -71,12 +120,7 @@ in
           };
           gateway-from-pod = {
             metadata.namespace = null;
-            spec.endpointSelector.matchExpressions = [
-              {
-                key = "reserved:ingress";
-                operator = "Exists";
-              }
-            ];
+            spec.endpointSelector = gateway;
             spec.ingress = [
               {
                 fromEndpoints = [
@@ -96,39 +140,6 @@ in
                 ];
               }
             ];
-          };
-          gateway-to-pod = {
-            metadata.namespace = null;
-            spec.endpointSelector.matchExpressions = [
-              {
-                key = "reserved:ingress";
-                operator = "Exists";
-              }
-            ];
-            spec.egress = [
-              {
-                toEndpoints = [
-                  {
-                    matchExpressions = [
-                      {
-                        key = "k8s:io.kubernetes.pod.namespace";
-                        operator = "Exists";
-                      }
-                      {
-                        key = "cluster.local/gateway-ingress";
-                        operator = "In";
-                        values = [ "allow" ];
-                      }
-                    ];
-                  }
-                ];
-              }
-            ];
-          };
-          pod-from-gateway = {
-            metadata.namespace = null;
-            spec.endpointSelector.matchLabels."cluster.local/gateway-ingress" = "allow";
-            spec.ingress = [ { fromEntities = [ "ingress" ]; } ];
           };
           pod-to-cluster = {
             metadata.namespace = null;
@@ -157,11 +168,6 @@ in
                 ];
               }
             ];
-          };
-          pod-from-local-lan = {
-            metadata.namespace = null;
-            spec.endpointSelector.matchLabels."cluster.local/local-lan-ingress" = "allow";
-            spec.ingress = [ { fromCIDRSet = [ { cidrGroupRef = "local-lan"; } ]; } ];
           };
           pod-to-local-lan = {
             metadata.namespace = null;

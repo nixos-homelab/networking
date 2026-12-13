@@ -50,7 +50,7 @@ with subtest("networking: cluster-wide policies: one object per name, pod-to-loc
         f"{kubectl} get ccnp pod-to-apiserver -o jsonpath='{{.spec.egress}}' | grep -q kube-apiserver", timeout=300
     )
     lan.succeed("(nc -lk 8000 >/dev/null 2>&1 &)")
-    lan_ip = lan.succeed("ip -4 -o addr show eth1 | awk '{print $4}' | cut -d/ -f1").strip()
+    lan_ip = lan.succeed("ip -4 -o addr show eth1 | awk '{print $4}' | cut -d/ -f1 | grep -Fv 203.0.113.").strip()
     run_probe("lan-probe", "cluster.local/local-lan-egress")
     node.wait_until_succeeds(
         f"{kubectl} -n default exec lan-probe -- timeout 3 bash -c 'exec 3<>/dev/tcp/{lan_ip}/8000'", timeout=60
@@ -67,3 +67,54 @@ with subtest("networking: pods with metrics-server's egress label reach k3s' bun
     node.wait_until_succeeds(
         f"{kubectl} -n default exec metrics-probe -- timeout 3 bash -c 'exec 3<>/dev/tcp/{ms}/10250'", timeout=60
     )
+
+
+def reaches(pod, host, port):
+    return f"{kubectl} -n default exec {pod} -- timeout 3 bash -c 'exec 3<>/dev/tcp/{host}/{port}'"
+
+
+node_ip = node.succeed("ip -4 -o addr show eth1 | awk '{print $4}' | cut -d/ -f1").strip()
+internet_ip = "203.0.113.10"
+node.succeed("ip route add 203.0.113.0/24 dev eth1")
+lan.succeed(f"ip route add 10.44.0.0/16 via {node_ip}")
+
+with subtest("networking: internet egress reaches a public address and not the LAN"):
+    run_probe("internet-probe", "cluster.local/internet-egress")
+    node.wait_until_succeeds(reaches("internet-probe", internet_ip, 8000), timeout=60)
+    node.fail(reaches("internet-probe", lan_ip, 8000))
+
+with subtest("networking: a port opened to a CIDR group lets that group in, on that port alone"):
+    node.wait_until_succeeds(f"{kubectl} -n target rollout status deploy/target --timeout=10s", timeout=300)
+    node.wait_until_succeeds(f"{kubectl} -n target get cnp target-from-local-lan", timeout=300)
+    target = node.succeed(
+        f"{kubectl} -n target get pod -l app.kubernetes.io/name=target -o jsonpath='{{.items[0].status.podIP}}'"
+    ).strip()
+    # The node gets in whatever the policies say, which shows the pod serves
+    node.wait_until_succeeds(f"curl -sf --max-time 3 http://{target}:8001/ | grep -qx ok", timeout=60)
+    service = node.wait_until_succeeds(
+        f"{kubectl} -n target get service target -o jsonpath='{{.status.loadBalancer.ingress[0].ip}}' | grep -F .",
+        timeout=120,
+    ).strip()
+    lan.wait_until_succeeds(f"curl -sf --max-time 3 http://{service}:8001/ | grep -qx ok", timeout=60)
+    lan.fail(f"curl -sf --max-time 3 http://{service}:8002/")
+    # Not the LAN: the same host from its other address
+    lan.fail(f"curl -sf --max-time 3 --interface {internet_ip} http://{service}:8001/")
+
+with subtest("networking: pods reach a port by the egress label, the default source"):
+    run_probe("target-probe", "cluster.local/target-egress")
+    node.wait_until_succeeds(reaches("target-probe", target, 8002), timeout=60)
+    node.fail(reaches("target-probe", target, 8001))
+
+with subtest("networking: the Gateway reaches the ingressPort, for the sources gatewayFrom admits"):
+    node.succeed(
+        "openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=target.example.org"
+        " -keyout /tmp/target.key -out /tmp/target.crt",
+        f"{kubectl} -n target create secret tls target-tls --cert=/tmp/target.crt --key=/tmp/target.key",
+    )
+    gateway = node.wait_until_succeeds(
+        f"{kubectl} -n target get gateway target -o jsonpath='{{.status.addresses[0].value}}' | grep .", timeout=300
+    ).strip()
+    through = f"curl -sk --max-time 5 --resolve target.example.org:443:{gateway} -o /dev/null -w '%{{http_code}}'"
+    lan.wait_until_succeeds(f"test $({through} https://target.example.org/) = 200", timeout=120)
+    code = lan.succeed(f"{through} --interface {internet_ip} https://target.example.org/ || true").strip()
+    assert code == "403", f"a source gatewayFrom does not name got {code} from the Gateway"

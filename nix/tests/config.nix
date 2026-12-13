@@ -1,5 +1,5 @@
-# The networking modules set up on the shared checks' fixture: dual-stack Cilium with its firewall and policies, the
-# routed pool, both VPNs, UniFi and homepage. Addresses from the documentation ranges, keys all zero. The manifests check
+# The networking modules set up on the shared checks' fixture: dual-stack Cilium with its firewall and policies,
+# both VPNs, UniFi and homepage. Addresses from the documentation ranges, keys all zero. The manifests check
 # evaluates it; the cluster test boots it, without UniFi
 { ... }:
 let
@@ -24,19 +24,16 @@ in
       };
       network-policies.enable = true;
     };
-    routed-ippool = {
-      enable = true;
-      lbIpBlock6.cidr = "${prefix6}:0:45::/112";
-    };
     unifi = {
       enable = true;
       reservedIPs = [
-        "10.45.0.3"
-        "${prefix6}:0:45:0:3"
+        "10.44.0.3"
+        "${prefix6}:0:44:0:3"
       ];
     };
     client-vpn = {
       enable = true;
+      lbIpBlock6.cidr = "${prefix6}:0:45::/112";
       groups.admins = {
         allowEgress = [ "cluster" ];
         reservedIPs = [

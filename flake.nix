@@ -71,7 +71,6 @@
             homepage = importApply ./nix/modules/homepage { inherit self inputs; };
             netutils = importApply ./nix/modules/netutils { inherit self inputs; };
             privacy-vpn = importApply ./nix/modules/privacy-vpn { inherit self inputs; };
-            routed-ippool = importApply ./nix/modules/routed-ippool { inherit self inputs; };
             unifi = importApply ./nix/modules/unifi { inherit self inputs; };
           };
         };
@@ -166,7 +165,6 @@
                   external-dns = [ "homelab.external-dns" ];
                   netutils = [ "homelab.netutils" ];
                   privacy-vpn = [ "homelab.privacy-vpn" ];
-                  routed-ippool = [ "homelab.routed-ippool" ];
                   unifi = [
                     "homelab.unifi"
                     "homelab.homepage.integrations.unifi"

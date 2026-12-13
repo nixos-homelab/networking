@@ -66,10 +66,7 @@ in
       default = [ ];
     };
   };
-  imports = [
-    self.nixosModules.routed-ippool
-  ]
-  ++ self.lib.importsApply [
+  imports = self.lib.importsApply [
     ./grafana.nix
     ./homepage.nix
     ./logs.nix
@@ -80,12 +77,6 @@ in
     # The image is a gzipped tarball, so its contents aren't references of the system. Without this, a GC removes
     # mongodb (unfree, so never substituted) and the next image change rebuilds it from source
     system.extraDependencies = [ mongodb-7_0 ];
-    assertions = [
-      {
-        assertion = config.homelab.routed-ippool.enable;
-        message = "Unifi depends on the routed loadbalancer IP Pool module. Enable with `homelab.routed-ippool = { enable=true; lbIpBlock4.cidr = ...; }`";
-      }
-    ];
     homelab.cluster.images = [ image ];
     homelab.cluster.backup.volumes.unifi.unifi = [ "/backup" ];
     setup-secrets = {
@@ -118,29 +109,33 @@ in
     homelab.kubernetes.submodules.instances.unifi = {
       submodule = "workload";
       args = {
-        allowIngress = [ "local-lan" ];
         allowEgress = [
           "local-lan"
           "internet"
         ];
         dataPath = "/var/lib/unifi/data";
-        ports = {
-          web = 8443;
-          inform = 8080;
-          portalredir = 8880;
-          portalredir-tls = 8843;
-          speed-test = 6789;
-          stun = {
-            containerPort = 3478;
-            protocol = "UDP";
+        ports =
+          let
+            lanPort = containerPort: {
+              inherit containerPort;
+              from = [ "local-lan" ];
+            };
+          in
+          {
+            # Pods reach the web UI only; the devices on the LAN the rest
+            web = lanPort 8443 // {
+              from = [
+                "pods"
+                "local-lan"
+              ];
+            };
+            inform = lanPort 8080;
+            portalredir = lanPort 8880;
+            portalredir-tls = lanPort 8843;
+            speed-test = lanPort 6789;
+            stun = lanPort 3478 // { protocol = "UDP"; };
+            discovery = lanPort 10001 // { protocol = "UDP"; };
           };
-          discovery = {
-            containerPort = 10001;
-            protocol = "UDP";
-          };
-        };
-        # Pods reach the web UI only; the devices on the LAN the rest
-        policyPorts = [ "web" ];
         container = {
           image = "${image.imageName}:${image.imageTag}";
           imagePullPolicy = "Never";
@@ -214,7 +209,6 @@ in
         };
         services.unifi = {
           metadata = {
-            labels."cluster.local/ippool" = "routed";
             annotations = {
               "external-dns.alpha.kubernetes.io/hostname" = "unifi.${config.homelab.workloads.domain}";
             }
