@@ -93,6 +93,7 @@ pkgs.testers.runNixOSTest {
       environment.systemPackages = [
         pkgs.curl
         pkgs.netcat
+        pkgs.wireguard-tools
       ];
       # A second address outside the LAN and outside every private range: a host on the internet
       networking.interfaces.eth1.ipv4.addresses = [

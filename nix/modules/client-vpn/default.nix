@@ -360,7 +360,6 @@ in
                   ];
                 }
               ];
-              egress = [ { toEntities = [ "world" ]; } ];
             };
           };
           services = lib.mapAttrs' (
