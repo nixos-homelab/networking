@@ -60,11 +60,6 @@ in
   options.homelab.unifi = {
     enable = lib.mkEnableOption "Unifi Controller";
     debug = lib.mkEnableOption "debug mode";
-    reservedIPs = lib.mkOption {
-      description = "Reserved IPs for the Unifi loadbalancer";
-      type = lib.types.listOf lib.types.str;
-      default = [ ];
-    };
   };
   imports = self.lib.importsApply [
     ./grafana.nix
@@ -211,9 +206,6 @@ in
           metadata = {
             annotations = {
               "external-dns.alpha.kubernetes.io/hostname" = "unifi.${config.homelab.workloads.domain}";
-            }
-            // lib.optionalAttrs (cfg.reservedIPs != [ ]) {
-              "lbipam.cilium.io/ips" = lib.join "," cfg.reservedIPs;
             };
           };
           spec = {

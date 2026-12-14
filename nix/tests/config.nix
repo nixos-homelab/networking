@@ -1,7 +1,7 @@
 # The networking modules set up on the shared checks' fixture: dual-stack Cilium with its firewall and policies,
 # both VPNs, UniFi and homepage. Addresses from the documentation ranges, keys all zero. The manifests check
 # evaluates it; the cluster test boots it, without UniFi
-{ ... }:
+{ config, lib, ... }:
 let
   prefix6 = "2001:db8:0:1";
   key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
@@ -24,25 +24,13 @@ in
       };
       network-policies.enable = true;
     };
-    unifi = {
-      enable = true;
-      reservedIPs = [
-        "10.44.0.3"
-        "${prefix6}:0:44:0:3"
-      ];
-    };
+    unifi.enable = true;
     client-vpn = {
       enable = true;
       lbIpBlock6.cidr = "${prefix6}:0:45::/112";
       groups.admins = {
         allowEgress = [ "cluster" ];
-        reservedIPs = [
-          "10.45.0.2"
-          "${prefix6}:0:45:0:2"
-        ];
-        cidr4 = "10.16.189.0/24";
         gatewayIPv4 = "10.16.189.1/24";
-        cidr6 = "fd00:1::/48";
         gatewayIPv6 = "fd00:1::1/48";
         gatewayPublicKey = key;
         peers.laptop = {
@@ -63,6 +51,14 @@ in
       gatewayIP6 = "fd00:2::1";
     };
     homepage.enable = true;
+    kubernetes.submodules.instances = {
+      unifi = lib.mkIf config.homelab.unifi.enable {
+        config.kubernetes.resources.services.unifi.metadata.annotations."lbipam.cilium.io/ips" =
+          "10.44.0.3,${prefix6}:0:44:0:3";
+      };
+      client-vpn.config.kubernetes.resources.services.admins-vpn.metadata.annotations."lbipam.cilium.io/ips" =
+        "10.45.0.2,${prefix6}:0:45:0:2";
+    };
     # Renders the monitors and the exporters that run only while Alloy scrapes them
     alloy.enable = true;
   };

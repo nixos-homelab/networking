@@ -53,7 +53,7 @@ in
         description = "Unifi Controller";
       };
       envFrom = [ { secretRef.name = "unifi-credentials"; } ];
-      allowEgress = [ "unifi" ];
     };
+    homelab.kubernetes.submodules.instances.homepage.args.allowEgress = [ "unifi" ];
   };
 }

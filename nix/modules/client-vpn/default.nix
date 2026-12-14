@@ -99,19 +99,6 @@ in
                 description = "List of services this group should be granted access to \"gateway\" is needed for access to gateway (use e.g. [\"gateway\" \"sabnzbd\"] to grant access to sabnzbd only), \"cluster\" gives full access to the cluster";
                 type = lib.types.listOf lib.types.str;
               };
-              reservedIPs = lib.mkOption {
-                description = "Reserved IPs for the VPN endpoint";
-                type = lib.types.listOf lib.types.str;
-                default = [ ];
-              };
-              cidr4 = lib.mkOption {
-                description = "IPv4 CIDR of the tunnel";
-                type = lib.types.str;
-              };
-              cidr6 = lib.mkOption {
-                description = "IPv6 CIDR of the tunnel";
-                type = lib.types.str;
-              };
               gatewayIPv4 = lib.mkOption {
                 description = "IPv4 of the gateway";
                 type = lib.types.str;
@@ -363,7 +350,7 @@ in
             };
           };
           services = lib.mapAttrs' (
-            group: spec:
+            group: _:
             lib.nameValuePair "${group}-vpn" {
               metadata = {
                 labels = labels group // {
@@ -371,9 +358,6 @@ in
                 };
                 annotations = {
                   "external-dns.alpha.kubernetes.io/hostname" = "${group}-vpn.${config.homelab.workloads.domain}";
-                }
-                // lib.optionalAttrs (spec.reservedIPs != [ ]) {
-                  "lbipam.cilium.io/ips" = lib.join "," spec.reservedIPs;
                 };
               };
               spec = {
