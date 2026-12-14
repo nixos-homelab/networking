@@ -45,6 +45,10 @@ pkgs.testers.runNixOSTest {
               from = [ "local-lan" ];
             };
             web = 8002;
+            open = {
+              containerPort = 8003;
+              from = [ "all" ];
+            };
           };
           container = {
             image = config.homelab.workloads.containerUtils;
@@ -59,6 +63,7 @@ pkgs.testers.runNixOSTest {
                 serve() { socat TCP6-LISTEN:$1,ipv6only=0,fork,reuseaddr EXEC:'bash -c respond'; }
                 serve 8001 &
                 serve 8002 &
+                serve 8003 &
                 wait
               ''
             ];

@@ -100,9 +100,10 @@ with subtest("networking: a port opened to a CIDR group lets that group in, on t
     # Not the LAN: the same host from its other address
     lan.fail(f"curl -sf --max-time 3 --interface {internet_ip} http://{service}:8001/")
 
-with subtest("networking: pods reach a port by the egress label, the default source"):
+with subtest("networking: pods reach by the egress label the ports open to pods and those open to all"):
     run_probe("target-probe", "cluster.local/target-egress")
     node.wait_until_succeeds(reaches("target-probe", target, 8002), timeout=60)
+    node.succeed(reaches("target-probe", target, 8003))
     node.fail(reaches("target-probe", target, 8001))
 
 with subtest("networking: the Gateway reaches the ingressPort, for the sources gatewayFrom admits"):
