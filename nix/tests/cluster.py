@@ -140,7 +140,7 @@ with subtest("networking: a client of a VPN group reaches through the tunnel wha
     )
 
     def through_tunnel(ip, port):
-        return f"ip netns exec client timeout 2 bash -c 'exec 3<>/dev/tcp/{ip}/{port}'"
+        return f"ip netns exec client timeout 1 bash -c 'exec 3<>/dev/tcp/{ip}/{port}'"
 
     # admins has cluster egress, which every pod admits
     lan.wait_until_succeeds(through_tunnel(target_pod, 8002), timeout=60)
