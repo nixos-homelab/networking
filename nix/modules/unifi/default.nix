@@ -135,8 +135,12 @@ in
                 portalredir = lanPort 8880;
                 portalredir-tls = lanPort 8843;
                 speed-test = lanPort 6789;
-                stun = lanPort 3478 // { protocol = "UDP"; };
-                discovery = lanPort 10001 // { protocol = "UDP"; };
+                stun = lanPort 3478 // {
+                  protocol = "UDP";
+                };
+                discovery = lanPort 10001 // {
+                  protocol = "UDP";
+                };
               };
             container = {
               image = "${image.imageName}:${image.imageTag}";

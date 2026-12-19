@@ -44,7 +44,13 @@ let
         inherit endpointSelector;
         egress = [
           {
-            toEndpoints = [ { matchLabels = labels // { "k8s:io.kubernetes.pod.namespace" = namespace; }; } ];
+            toEndpoints = [
+              {
+                matchLabels = labels // {
+                  "k8s:io.kubernetes.pod.namespace" = namespace;
+                };
+              }
+            ];
             toPorts = portsFrom sources;
           }
         ];
@@ -91,7 +97,8 @@ let
   ];
   podEgress = egress podSources "pod-to-${name}" { matchLabels.${egressLabel} = "allow"; };
   sources = lib.unique (lib.concatLists (lib.attrValues config.portSources));
-  cidrGroup = source: ingress source "${name}-from-${source}" { fromCIDRSet = [ { cidrGroupRef = source; } ]; };
+  cidrGroup =
+    source: ingress source "${name}-from-${source}" { fromCIDRSet = [ { cidrGroupRef = source; } ]; };
 in
 {
   kubernetes.resources = lib.mkMerge (

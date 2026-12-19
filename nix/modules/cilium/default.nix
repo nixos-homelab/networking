@@ -1,4 +1,9 @@
-{ config, inputs, self, ... }:
+{
+  config,
+  inputs,
+  self,
+  ...
+}:
 let
   inherit (config.homelab.features) cilium-crds privacy-vpn-contract;
 in

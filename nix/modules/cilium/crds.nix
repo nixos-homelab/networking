@@ -27,7 +27,9 @@
           inherit hash;
         }
       );
-      files = lib.filter (lib.hasSuffix ".yaml") (lib.filesystem.listFilesRecursive "${cilium.src}/${ciliumDir}");
+      files = lib.filter (lib.hasSuffix ".yaml") (
+        lib.filesystem.listFilesRecursive "${cilium.src}/${ciliumDir}"
+      );
     in
     {
       homelab.cluster.sourceLocks.${toString ../../../.github/pins.lock}.${cilium.key} = cilium.unlocked;

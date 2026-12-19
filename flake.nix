@@ -131,26 +131,26 @@
                       inputs.homelab-shared.lib.checks.certManagerFixture
                     ]
                     ++ features
-                      ++ map (p: inputs.homelab-monitoring.nixosModules."${p}-contract") [
-                        "alloy"
-                        "grafana"
-                        "loki"
-                        "mimir"
-                      ]
-                      ++ [
-                        inputs.homelab-shared.nixosModules.homepage-contract
-                        inputs.homelab-shared.lib.checks.fixture
-                        { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
-                        ./nix/tests/config.nix
-                        {
-                          nixpkgs.config.allowUnfreePredicate =
-                            pkg:
-                            builtins.elem (lib.getName pkg) [
-                              "unifi-controller"
-                              "mongodb"
-                            ];
-                        }
-                      ];
+                    ++ map (p: inputs.homelab-monitoring.nixosModules."${p}-contract") [
+                      "alloy"
+                      "grafana"
+                      "loki"
+                      "mimir"
+                    ]
+                    ++ [
+                      inputs.homelab-shared.nixosModules.homepage-contract
+                      inputs.homelab-shared.lib.checks.fixture
+                      { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
+                      ./nix/tests/config.nix
+                      {
+                        nixpkgs.config.allowUnfreePredicate =
+                          pkg:
+                          builtins.elem (lib.getName pkg) [
+                            "unifi-controller"
+                            "mongodb"
+                          ];
+                      }
+                    ];
                   })
                   config
                   ;
@@ -190,13 +190,13 @@
                     inputs.homelab-shared.lib.checks.certManagerFixture
                   ]
                   ++ features
-                    ++ [
-                      inputs.homelab-monitoring.nixosModules.alloy
-                      inputs.homelab-monitoring.nixosModules.grafana
-                      inputs.homelab-shared.lib.checks.fixture
-                      { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
-                      ./nix/tests/config.nix
-                    ];
+                  ++ [
+                    inputs.homelab-monitoring.nixosModules.alloy
+                    inputs.homelab-monitoring.nixosModules.grafana
+                    inputs.homelab-shared.lib.checks.fixture
+                    { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
+                    ./nix/tests/config.nix
+                  ];
                 }).config;
             };
             # The parsers of this flake's workloads on their examples, through the pinned Alloy and Loki
@@ -218,7 +218,9 @@
             # The VM tests, under the NixOS test driver (needs KVM): `nix build .#nixosTests.<name>`. They stay out of the
             # checks, so a plain `nix flake check` takes minutes; CI runs both
             # The cluster on one node, with a LAN host beside it
-            legacyPackages.nixosTests.cluster = import ./nix/tests/cluster.nix { inherit features inputs pkgs; };
+            legacyPackages.nixosTests.cluster = import ./nix/tests/cluster.nix {
+              inherit features inputs pkgs;
+            };
             # That the VM tests evaluate, without building or running them
             checks.nixos-tests = pkgs.writeText "nixos-tests" (
               lib.concatMapStringsSep "\n" (test: builtins.unsafeDiscardOutputDependency test.drvPath) (

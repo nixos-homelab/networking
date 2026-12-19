@@ -4,4 +4,10 @@ ports:
 if ports == [ ] then
   null
 else
-  [ { ports = map (p: if builtins.isInt p then { port = toString p; } else p // { port = toString p.port; }) ports; } ]
+  [
+    {
+      ports = map (
+        p: if builtins.isInt p then { port = toString p; } else p // { port = toString p.port; }
+      ) ports;
+    }
+  ]
