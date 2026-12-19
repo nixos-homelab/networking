@@ -32,9 +32,19 @@
         };
         tunnel = lib.mkOption {
           description = "The facts below, set by the module that runs the privacy VPN where it is on";
-          type = lib.types.nullOr (lib.types.attrsOf lib.types.anything);
+          type = lib.types.nullOr (
+            lib.types.submodule {
+              options = {
+                interface = lib.mkOption { type = lib.types.str; };
+                clientIP = lib.mkOption { type = lib.types.nullOr lib.types.str; };
+                gatewayIP = lib.mkOption { type = lib.types.nullOr lib.types.str; };
+                egressLabels = lib.mkOption { type = lib.types.attrsOf lib.types.str; };
+              };
+            }
+          );
           default = null;
           internal = true;
+          visible = false;
         };
         interface =
           fact "interface" "The network interface of the tunnel on the host, null where the VPN is absent"
