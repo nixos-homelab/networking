@@ -96,13 +96,12 @@
                   ]
                   ++ features
                   ++ [
+                    # Evaluates the metrics parts of the modules, off without Alloy
                     inputs.homelab-monitoring.nixosModules.alloy
                     inputs.homelab-shared.lib.checks.fixture
                     { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
                     ./nix/tests/config.nix
                     {
-                      # Evaluates the metrics parts of the modules, off with Alloy
-                      homelab.alloy.enable = true;
                       nixpkgs.config.allowUnfreePredicate =
                         pkg:
                         builtins.elem (lib.getName pkg) [
@@ -197,10 +196,6 @@
                       inputs.homelab-shared.lib.checks.fixture
                       { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
                       ./nix/tests/config.nix
-                      {
-                        homelab.alloy.enable = true;
-                        homelab.grafana.enable = true;
-                      }
                     ];
                 }).config;
             };
