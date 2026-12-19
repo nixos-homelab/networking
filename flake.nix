@@ -165,10 +165,7 @@
                   external-dns = [ "homelab.external-dns" ];
                   netutils = [ "homelab.netutils" ];
                   privacy-vpn = [ "homelab.privacy-vpn" ];
-                  unifi = [
-                    "homelab.unifi"
-                    "homelab.homepage.integrations.unifi"
-                  ];
+                  unifi = [ "homelab.unifi" ];
                   homepage = [ "homelab.homepage.sections" ];
                 };
               };

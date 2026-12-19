@@ -1,40 +1,15 @@
 { inputs, self, ... }:
 {
   lib,
-  pkgs,
   config,
   ...
 }:
-let
-  cfg = config.homelab.homepage.integrations.unifi;
-  hllib = inputs.homelab-shared.lib;
-in
 {
-  options.homelab.homepage.integrations.unifi = {
-    enable = lib.mkOption {
-      description = "integration of Unifi Controller with homepage";
-      type = lib.types.bool;
-      default = config.homelab.unifi.enable && config.homelab.homepage.enable;
-      defaultText = lib.literalExpression "config.homelab.unifi.enable && config.homelab.homepage.enable";
-    };
-  };
   imports = [
-    inputs.setup-secrets.nixosModules.default
-    inputs.homelab-shared.nixosModules.homepage
+    inputs.homelab-shared.nixosModules.homepage-contract
     self.nixosModules.homepage
   ];
-  config = lib.mkIf cfg.enable {
-    setup-secrets.destinations = [
-      (hllib.setup-secrets.kubeSecretDestination pkgs {
-        logPrefix = "Homepage (Unifi credentials)";
-        namespace = "homepage";
-        name = "unifi-credentials";
-        data = {
-          HOMEPAGE_VAR_UNIFI_USERNAME = "UNIFI_USERNAME";
-          HOMEPAGE_VAR_UNIFI_PASSWORD = "UNIFI_PASSWORD";
-        };
-      })
-    ];
+  config = lib.mkIf config.homelab.unifi.enable {
     homelab.homepage = {
       widgets.unifi_console = {
         enable = lib.mkDefault true;
@@ -44,6 +19,14 @@ in
           username = "{{HOMEPAGE_VAR_UNIFI_USERNAME}}";
           password = "{{HOMEPAGE_VAR_UNIFI_PASSWORD}}";
         };
+        egress = [ "unifi" ];
+        secrets.unifi-credentials = {
+          label = "Unifi credentials";
+          data = {
+            HOMEPAGE_VAR_UNIFI_USERNAME = "UNIFI_USERNAME";
+            HOMEPAGE_VAR_UNIFI_PASSWORD = "UNIFI_PASSWORD";
+          };
+        };
       };
       sections.Networking.enable = lib.mkDefault true;
       services.Networking.unifi = {
@@ -52,8 +35,6 @@ in
         href = "https://unifi.${config.homelab.workloads.domain}";
         description = "Unifi Controller";
       };
-      envFrom = [ { secretRef.name = "unifi-credentials"; } ];
     };
-    homelab.kubernetes.submodules.instances.homepage.args.allowEgress = [ "unifi" ];
   };
 }
