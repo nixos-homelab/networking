@@ -87,30 +87,24 @@
             # Addresses from the documentation ranges, keys all zero
             checks.manifests = inputs.homelab-shared.lib.checks.manifests {
               inherit pkgs;
-              config =
-                (inputs.nixpkgs.lib.nixosSystem {
-                  modules = [
-                    inputs.homelab-shared.nixosModules.k3s
-                    inputs.homelab-shared.lib.checks.certManagerFixture
-                    inputs.homelab-shared.nixosModules.homepage
-                  ]
-                  ++ features
-                  ++ [
-                    # Evaluates the metrics parts of the modules, off without Alloy
-                    inputs.homelab-monitoring.nixosModules.alloy
-                    inputs.homelab-shared.lib.checks.fixture
-                    { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
-                    ./nix/tests/config.nix
-                    {
-                      nixpkgs.config.allowUnfreePredicate =
-                        pkg:
-                        builtins.elem (lib.getName pkg) [
-                          "unifi-controller"
-                          "mongodb"
-                        ];
-                    }
-                  ];
-                }).config;
+              modules = [
+                inputs.homelab-shared.lib.checks.certManagerFixture
+                inputs.homelab-shared.nixosModules.homepage
+              ]
+              ++ features
+              ++ [
+                # Evaluates the metrics parts of the modules, off without Alloy
+                inputs.homelab-monitoring.nixosModules.alloy
+                ./nix/tests/config.nix
+                {
+                  nixpkgs.config.allowUnfreePredicate =
+                    pkg:
+                    builtins.elem (lib.getName pkg) [
+                      "unifi-controller"
+                      "mongodb"
+                    ];
+                }
+              ];
             };
             # The workloads of this flake with the contracts of homepage, Alloy, Grafana, Loki and Mimir and none of their
             # implementations; the PostgreSQL and Redis implementations only where a workload asserts on their presence.
