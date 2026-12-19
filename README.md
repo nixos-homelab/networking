@@ -40,6 +40,8 @@ policies this repo's `cilium` module gives kubenix pods and `lib.toPorts`, and
 - **cilium**: the [Cilium](https://cilium.io) CNI, plus the LoadBalancer
   IP pool it hands out from -- see [the Cilium network policies docs](https://nixos-homelab.github.io/networking/cilium/) for
   the policies it gives the pods of kubenix submodules.
+- **cilium-crds**: the kubenix types of the Cilium CRDs, for modules that
+  write Cilium resources; it deploys nothing.
 - **client-vpn**: the inbound WireGuard gateway -- named access groups,
   each scoped to specific services or full cluster access, for remote
   `kubectl`/service access. Its endpoints get their addresses from a
@@ -54,3 +56,6 @@ policies this repo's `cilium` module gives kubenix pods and `lib.toPorts`, and
   gear.
 - **netutils**: a debugging container with common networking tools, for
   troubleshooting from inside the cluster.
+- **homepage**: the layout of the Networking section of homepage
+  (`homelab.homepage.sections.Networking`), against the homepage contract
+  of `homelab-shared`.

@@ -28,8 +28,7 @@ pkgs.testers.runNixOSTest {
       homelab.k3s.dataDir = lib.mkForce "/var/lib/k3s";
       systemd.tmpfiles.rules = [ "d /var/lib/k3s 0700 root root -" ];
       homelab.unifi.enable = lib.mkForce false;
-      # The monitoring stack is monitoring's to test
-      homelab.alloy.enable = lib.mkForce false;
+      homelab.homepage.enable = true;
       # A workload to probe, behind a LoadBalancer address as the workloads the LAN reaches are: the port `lan` for the
       # LAN alone, `web` for pods and, as the `ingressPort`, its Gateway
       homelab.workloads.gatewayClassName = lib.mkForce "cilium";
