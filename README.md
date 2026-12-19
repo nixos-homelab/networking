@@ -31,9 +31,10 @@ policies this repo's `cilium` module gives kubenix pods and `lib.toPorts`, and
 { inputs, ... }:
 {
   imports = [ inputs.homelab-networking.nixosModules.cilium ];
-  config.homelab.cilium.enable = true;
 }
 ```
+
+Importing a module turns its workload on; `homelab.<name>.enable = false` turns it off.
 
 ## Modules
 

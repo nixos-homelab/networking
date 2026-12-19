@@ -69,7 +69,9 @@ in
         inputs.homelab-shared.nixosModules.homepage-contract
       ];
       options.homelab.unifi = {
-        enable = lib.mkEnableOption "Unifi Controller";
+        enable = lib.mkEnableOption "Unifi Controller" // {
+          default = true;
+        };
         debug = lib.mkEnableOption "debug mode";
       };
       config = lib.mkIf cfg.enable {

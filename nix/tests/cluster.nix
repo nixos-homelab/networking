@@ -29,7 +29,8 @@ pkgs.testers.runNixOSTest {
       # On a real machine the data directory is a filesystem of its own, which exists before k3s starts
       homelab.k3s.dataDir = lib.mkForce "/var/lib/k3s";
       systemd.tmpfiles.rules = [ "d /var/lib/k3s 0700 root root -" ];
-      homelab.unifi.enable = lib.mkForce false;
+      homelab.unifi.enable = false;
+      homelab.netutils.enable = false;
       # UniFi imports cert-manager, whose issuers this machine lacks
       homelab.cert-manager.enable = false;
       # A workload to probe, behind a LoadBalancer address as the workloads the LAN reaches are: the port `lan` for the

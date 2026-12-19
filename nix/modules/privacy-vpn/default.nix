@@ -24,7 +24,9 @@ in
         inputs.setup-secrets.nixosModules.default
       ];
       options.homelab.privacy-vpn = {
-        enable = lib.mkEnableOption "the privacy VPN";
+        enable = lib.mkEnableOption "the privacy VPN" // {
+          default = true;
+        };
         clientIP4 = lib.mkOption {
           description = "Internal tunnel IPv4 of the client";
           type = lib.types.nullOr lib.types.str;

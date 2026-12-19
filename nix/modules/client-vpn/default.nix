@@ -62,7 +62,9 @@
         inputs.homelab-monitoring.nixosModules.grafana-contract
       ];
       options.homelab.client-vpn = {
-        enable = lib.mkEnableOption "the client VPN gateway";
+        enable = lib.mkEnableOption "the client VPN gateway" // {
+          default = true;
+        };
         debug = lib.mkEnableOption "debug mode";
         lbIpBlock4.cidr = lib.mkOption {
           description = "IPv4 CIDR of the pool the VPN endpoints get their addresses from. Clients must reach it outside the tunnel, so it is a block of its own, apart from `homelab.cilium.lbIpBlock4`";

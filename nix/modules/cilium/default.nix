@@ -113,7 +113,9 @@ in
         inputs.homelab-monitoring.nixosModules.grafana-contract
       ];
       options.homelab.cilium = {
-        enable = lib.mkEnableOption "cilium";
+        enable = lib.mkEnableOption "cilium" // {
+          default = true;
+        };
         lbIpBlock4.cidr = lib.mkOption {
           description = "IPv4 CIDR for the load balancers";
           type = lib.types.nullOr lib.types.str;

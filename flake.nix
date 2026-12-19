@@ -144,7 +144,6 @@
                         { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
                         ./nix/tests/config.nix
                         {
-                          homelab.netutils.enable = true;
                           nixpkgs.config.allowUnfreePredicate =
                             pkg:
                             builtins.elem (lib.getName pkg) [

@@ -12,7 +12,9 @@
     in
     {
       options.homelab.netutils = {
-        enable = lib.mkEnableOption "the netutils debugging container";
+        enable = lib.mkEnableOption "the netutils debugging container" // {
+          default = true;
+        };
       };
       config = {
         homelab.kubernetes.submodules.instances.netutils = lib.mkIf config.homelab.netutils.enable {

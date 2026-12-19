@@ -14,7 +14,6 @@ in
       svcCidr6 = "${prefix6}:0:43::/112";
     };
     cilium = {
-      enable = true;
       firewall.enable = true;
       lbIpBlock6.cidr = "${prefix6}:0:44::/112";
       cidr-groups = {
@@ -24,9 +23,7 @@ in
       };
       network-policies.enable = true;
     };
-    unifi.enable = true;
     client-vpn = {
-      enable = true;
       lbIpBlock6.cidr = "${prefix6}:0:45::/112";
       groups.admins = {
         allowEgress = [ "cluster" ];
@@ -42,7 +39,6 @@ in
       };
     };
     privacy-vpn = {
-      enable = true;
       gatewayAddress = "[2001:db8:0:3::10]:51820";
       gatewayPublicKey = key;
       clientIP4 = "10.2.0.2";
