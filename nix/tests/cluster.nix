@@ -18,7 +18,6 @@ pkgs.testers.runNixOSTest {
     {
       imports = [
         inputs.homelab-shared.nixosModules.k3s
-        inputs.homelab-shared.nixosModules.cert-manager
         inputs.homelab-shared.nixosModules.homepage
       ]
       ++ features
@@ -31,8 +30,8 @@ pkgs.testers.runNixOSTest {
       homelab.k3s.dataDir = lib.mkForce "/var/lib/k3s";
       systemd.tmpfiles.rules = [ "d /var/lib/k3s 0700 root root -" ];
       homelab.unifi.enable = lib.mkForce false;
-      # Dead once homepage of shared is on where it is imported
-      homelab.homepage.enable = true;
+      # UniFi imports cert-manager, whose issuers this machine lacks
+      homelab.cert-manager.enable = false;
       # A workload to probe, behind a LoadBalancer address as the workloads the LAN reaches are: the port `lan` for the
       # LAN alone, `web` for pods and, as the `ingressPort`, its Gateway
       homelab.workloads.gatewayClassName = lib.mkForce "cilium";

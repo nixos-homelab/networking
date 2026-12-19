@@ -91,7 +91,7 @@
                 (inputs.nixpkgs.lib.nixosSystem {
                   modules = [
                     inputs.homelab-shared.nixosModules.k3s
-                    inputs.homelab-shared.nixosModules.cert-manager
+                    inputs.homelab-shared.lib.checks.certManagerFixture
                     inputs.homelab-shared.nixosModules.homepage
                   ]
                   ++ features
@@ -101,8 +101,6 @@
                     { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
                     ./nix/tests/config.nix
                     {
-                      # Dead once homepage of shared is on where it is imported
-                      homelab.homepage.enable = true;
                       # Evaluates the metrics parts of the modules, off with Alloy
                       homelab.alloy.enable = true;
                       nixpkgs.config.allowUnfreePredicate =
@@ -131,7 +129,7 @@
                   (inputs.nixpkgs.lib.nixosSystem {
                     modules = [
                       inputs.homelab-shared.nixosModules.k3s
-                      inputs.homelab-shared.nixosModules.cert-manager
+                      inputs.homelab-shared.lib.checks.certManagerFixture
                     ]
                     ++ features
                       ++ map (p: inputs.homelab-monitoring.nixosModules."${p}-contract") [
@@ -191,7 +189,7 @@
                 (inputs.nixpkgs.lib.nixosSystem {
                   modules = [
                     inputs.homelab-shared.nixosModules.k3s
-                    inputs.homelab-shared.nixosModules.cert-manager
+                    inputs.homelab-shared.lib.checks.certManagerFixture
                   ]
                   ++ features
                     ++ [
@@ -207,15 +205,13 @@
                     ];
                 }).config;
             };
-            # The parsers of this flake's workloads on their examples, through the pinned Alloy and Loki. Its machine has
-            # every module of shared; cert-manager stays on for UniFi
-            # Dead once lib.logs.check of monitoring imports only the features of shared it needs: the k8sss line below
+            # The parsers of this flake's workloads on their examples, through the pinned Alloy and Loki
             checks.logs = inputs.homelab-monitoring.lib.logs.check {
               inherit pkgs;
               modules = features ++ [
+                inputs.homelab-shared.lib.checks.certManagerFixture
                 ./nix/tests/config.nix
                 {
-                  homelab.k8sss.enable = false;
                   nixpkgs.config.allowUnfreePredicate =
                     pkg:
                     builtins.elem (lib.getName pkg) [
