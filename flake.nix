@@ -5,6 +5,7 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-mongodb-pin.url = "github:NixOS/nixpkgs/9b696460ac78b5ccfc17c854d8c976f20456e943";
     flake-parts.url = "github:hercules-ci/flake-parts";
+    import-tree.url = "github:denful/import-tree";
     kube-generators.url = "github:farcaller/nix-kube-generators";
     setup-secrets = {
       url = "github:andsens/nixos-setup-secrets";
@@ -20,6 +21,7 @@
       inputs.setup-secrets.follows = "setup-secrets";
       inputs.kube-generators.follows = "kube-generators";
       inputs.homelab-monitoring.follows = "homelab-monitoring";
+      inputs.import-tree.follows = "import-tree";
     };
     homelab-monitoring = {
       url = "github:nixos-homelab/monitoring";
@@ -30,6 +32,7 @@
       inputs.kube-generators.follows = "kube-generators";
       inputs.homelab-shared.follows = "homelab-shared";
       inputs.docs.follows = "docs";
+      inputs.import-tree.follows = "import-tree";
     };
     docs = {
       url = "github:andsens/nix-docs";
@@ -47,33 +50,22 @@
     }@inputs:
     flake-parts.lib.mkFlake { inherit inputs; } (
       {
-        flake-parts-lib,
+        config,
         self,
         inputs,
         lib,
         ...
       }:
       let
-        inherit (flake-parts-lib) importApply;
+        features = lib.attrValues config.homelab.features;
       in
       {
+        imports = [
+          ./nix/features.nix
+          (inputs.import-tree ./nix/modules)
+        ];
         systems = import systems;
-        flake = {
-          lib = {
-            importsApply = map (path: importApply path { inherit self inputs; });
-            toPorts = import ./nix/lib/to-ports.nix;
-          };
-          nixosModules = {
-            cilium = importApply ./nix/modules/cilium { inherit self inputs; };
-            cilium-crds = importApply ./nix/modules/cilium/crds.nix { inherit self inputs; };
-            client-vpn = importApply ./nix/modules/client-vpn { inherit self inputs; };
-            external-dns = importApply ./nix/modules/external-dns { inherit self inputs; };
-            homepage = importApply ./nix/modules/homepage { inherit self inputs; };
-            netutils = importApply ./nix/modules/netutils { inherit self inputs; };
-            privacy-vpn = importApply ./nix/modules/privacy-vpn { inherit self inputs; };
-            unifi = importApply ./nix/modules/unifi { inherit self inputs; };
-          };
-        };
+        flake.lib.toPorts = import ./nix/lib/to-ports.nix;
         perSystem =
           {
             config,
@@ -95,21 +87,33 @@
             # Addresses from the documentation ranges, keys all zero
             checks.manifests = inputs.homelab-shared.lib.checks.manifests {
               inherit pkgs;
-              modules = lib.attrValues self.nixosModules ++ [
-                inputs.homelab-monitoring.nixosModules.alloy
-                ./nix/tests/config.nix
-                {
-                  homelab.homepage.enable = true;
-                  # Evaluates the metrics parts of the modules, off with Alloy
-                  homelab.alloy.enable = true;
-                  nixpkgs.config.allowUnfreePredicate =
-                    pkg:
-                    builtins.elem (lib.getName pkg) [
-                      "unifi-controller"
-                      "mongodb"
-                    ];
-                }
-              ];
+              config =
+                (inputs.nixpkgs.lib.nixosSystem {
+                  modules = [
+                    inputs.homelab-shared.nixosModules.k3s
+                    inputs.homelab-shared.nixosModules.cert-manager
+                    inputs.homelab-shared.nixosModules.homepage
+                  ]
+                  ++ features
+                  ++ [
+                    inputs.homelab-monitoring.nixosModules.alloy
+                    inputs.homelab-shared.lib.checks.fixture
+                    { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
+                    ./nix/tests/config.nix
+                    {
+                      # Dead once homepage of shared is on where it is imported
+                      homelab.homepage.enable = true;
+                      # Evaluates the metrics parts of the modules, off with Alloy
+                      homelab.alloy.enable = true;
+                      nixpkgs.config.allowUnfreePredicate =
+                        pkg:
+                        builtins.elem (lib.getName pkg) [
+                          "unifi-controller"
+                          "mongodb"
+                        ];
+                    }
+                  ];
+                }).config;
             };
             # The workloads of this flake with the contracts of homepage, Alloy, Grafana, Loki and Mimir and none of their
             # implementations; the PostgreSQL and Redis implementations only where a workload asserts on their presence.
@@ -125,9 +129,11 @@
                 ];
                 inherit
                   (inputs.nixpkgs.lib.nixosSystem {
-                    modules =
-                      lib.attrValues (lib.removeAttrs inputs.homelab-shared.nixosModules [ "homepage" ])
-                      ++ lib.attrValues self.nixosModules
+                    modules = [
+                      inputs.homelab-shared.nixosModules.k3s
+                      inputs.homelab-shared.nixosModules.cert-manager
+                    ]
+                    ++ features
                       ++ map (p: inputs.homelab-monitoring.nixosModules."${p}-contract") [
                         "alloy"
                         "grafana"
@@ -183,9 +189,11 @@
               inherit pkgs;
               config =
                 (inputs.nixpkgs.lib.nixosSystem {
-                  modules =
-                    lib.attrValues inputs.homelab-shared.nixosModules
-                    ++ lib.attrValues self.nixosModules
+                  modules = [
+                    inputs.homelab-shared.nixosModules.k3s
+                    inputs.homelab-shared.nixosModules.cert-manager
+                  ]
+                  ++ features
                     ++ [
                       inputs.homelab-monitoring.nixosModules.alloy
                       inputs.homelab-monitoring.nixosModules.grafana
@@ -199,12 +207,15 @@
                     ];
                 }).config;
             };
-            # The parsers of this flake's workloads on their examples, through the pinned Alloy and Loki
+            # The parsers of this flake's workloads on their examples, through the pinned Alloy and Loki. Its machine has
+            # every module of shared; cert-manager stays on for UniFi
+            # Dead once lib.logs.check of monitoring imports only the features of shared it needs: the k8sss line below
             checks.logs = inputs.homelab-monitoring.lib.logs.check {
               inherit pkgs;
-              modules = lib.attrValues self.nixosModules ++ [
+              modules = features ++ [
                 ./nix/tests/config.nix
                 {
+                  homelab.k8sss.enable = false;
                   nixpkgs.config.allowUnfreePredicate =
                     pkg:
                     builtins.elem (lib.getName pkg) [
@@ -217,7 +228,7 @@
             # The VM tests, under the NixOS test driver (needs KVM): `nix build .#nixosTests.<name>`. They stay out of the
             # checks, so a plain `nix flake check` takes minutes; CI runs both
             # The cluster on one node, with a LAN host beside it
-            legacyPackages.nixosTests.cluster = import ./nix/tests/cluster.nix { inherit self inputs pkgs; };
+            legacyPackages.nixosTests.cluster = import ./nix/tests/cluster.nix { inherit features inputs pkgs; };
             # That the VM tests evaluate, without building or running them
             checks.nixos-tests = pkgs.writeText "nixos-tests" (
               lib.concatMapStringsSep "\n" (test: builtins.unsafeDiscardOutputDependency test.drvPath) (
@@ -227,7 +238,7 @@
             packages = {
               options-docs = inputs.docs.lib.docs.options {
                 inherit pkgs;
-                modules = lib.attrValues self.nixosModules;
+                modules = features;
                 repoPath = toString self;
                 repoLinkPrefix = "https://github.com/nixos-homelab/networking/blob/main";
                 prefixGroups = {

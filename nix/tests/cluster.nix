@@ -2,7 +2,7 @@
 # (without UniFi, whose mongodb takes hours to build), with a host on the LAN beside it: Cilium brings the node up,
 # the VPNs come up without their secrets, the policies let through what they should and nothing else
 {
-  self,
+  features,
   inputs,
   pkgs,
 }:
@@ -16,18 +16,22 @@ pkgs.testers.runNixOSTest {
       ...
     }:
     {
-      imports =
-        lib.attrValues inputs.homelab-shared.nixosModules
-        ++ lib.attrValues self.nixosModules
-        ++ [
-          inputs.homelab-shared.lib.checks.fixture
-          ./config.nix
-        ];
+      imports = [
+        inputs.homelab-shared.nixosModules.k3s
+        inputs.homelab-shared.nixosModules.cert-manager
+        inputs.homelab-shared.nixosModules.homepage
+      ]
+      ++ features
+      ++ [
+        inputs.homelab-shared.lib.checks.fixture
+        ./config.nix
+      ];
       networking.hostName = lib.mkForce "node";
       # On a real machine the data directory is a filesystem of its own, which exists before k3s starts
       homelab.k3s.dataDir = lib.mkForce "/var/lib/k3s";
       systemd.tmpfiles.rules = [ "d /var/lib/k3s 0700 root root -" ];
       homelab.unifi.enable = lib.mkForce false;
+      # Dead once homepage of shared is on where it is imported
       homelab.homepage.enable = true;
       # A workload to probe, behind a LoadBalancer address as the workloads the LAN reaches are: the port `lan` for the
       # LAN alone, `web` for pods and, as the `ingressPort`, its Gateway
