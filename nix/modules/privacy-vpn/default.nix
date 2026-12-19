@@ -1,4 +1,7 @@
-{ inputs, ... }:
+{ config, inputs, ... }:
+let
+  inherit (config.homelab.features) cilium privacy-vpn-contract;
+in
 {
   homelab.features.privacy-vpn =
     {
@@ -15,7 +18,11 @@
       credstoreKey = "/etc/credstore.encrypted/${credential}";
     in
     {
-      imports = [ inputs.setup-secrets.nixosModules.default ];
+      imports = [
+        cilium
+        privacy-vpn-contract
+        inputs.setup-secrets.nixosModules.default
+      ];
       options.homelab.privacy-vpn = {
         enable = lib.mkEnableOption "the privacy VPN";
         clientIP4 = lib.mkOption {
@@ -55,6 +62,15 @@
         };
       };
       config = lib.mkIf cfg.enable {
+        homelab.privacy-vpn = {
+          providedBy = [ "privacy-vpn" ];
+          tunnel = {
+            interface = "privacy-vpn";
+            clientIP = if cfg.clientIP4 != null then cfg.clientIP4 else cfg.clientIP6;
+            gatewayIP = if cfg.gatewayIP4 != null then cfg.gatewayIP4 else cfg.gatewayIP6;
+            egressLabels."cluster.local/egress-gateway" = "privacy-vpn";
+          };
+        };
         assertions = [
           {
             assertion = config.homelab.cilium.masquerade.enable;
@@ -68,9 +84,9 @@
             spec = {
               egressGateway = {
                 nodeSelector.matchLabels."node-role.kubernetes.io/control-plane" = "true";
-                interface = "privacy-vpn";
+                inherit (cfg) interface;
               };
-              selectors = [ { podSelector.matchLabels."cluster.local/egress-gateway" = "privacy-vpn"; } ];
+              selectors = [ { podSelector.matchLabels = cfg.egressLabels; } ];
               destinationCIDRs =
                 lib.optional (cfg.clientIP4 != null) "0.0.0.0/0" ++ lib.optional (cfg.clientIP6 != null) "::/0";
             };

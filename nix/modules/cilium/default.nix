@@ -1,6 +1,6 @@
 { config, inputs, self, ... }:
 let
-  inherit (config.homelab.features) cilium-crds privacy-vpn;
+  inherit (config.homelab.features) cilium-crds privacy-vpn-contract;
 in
 {
   homelab.features.cilium =
@@ -61,7 +61,7 @@ in
               bgpControlPlane.enabled = cfg.bgp.enable;
               nodeIPAM.enabled = true; # TODO: Needed?
 
-              egressGateway.enabled = config.homelab.privacy-vpn.enable;
+              egressGateway.enabled = config.homelab.privacy-vpn.present;
 
               tls.secretsNamespace.name = "cilium";
               operator.replicas = 1;
@@ -108,7 +108,7 @@ in
     {
       imports = [
         cilium-crds
-        privacy-vpn
+        privacy-vpn-contract
         inputs.homelab-monitoring.nixosModules.alloy-contract
         inputs.homelab-monitoring.nixosModules.grafana-contract
       ];
@@ -145,10 +145,10 @@ in
           default = null;
         };
         masquerade.enable = lib.mkOption {
-          description = "Whether to turn on masquerading (automatically turned on if \${config.homelab.privacy-vpn.enable} is on)";
+          description = "Whether to turn on masquerading, which the privacy VPN needs";
           type = lib.types.bool;
-          default = config.homelab.privacy-vpn.enable;
-          defaultText = lib.literalExpression "config.homelab.privacy-vpn.enable";
+          default = config.homelab.privacy-vpn.present;
+          defaultText = lib.literalExpression "config.homelab.privacy-vpn.present";
         };
         extraConfig = lib.mkOption {
           description = "Additional Cilium helm configuration values to apply";
@@ -164,7 +164,7 @@ in
         };
         assertions = [
           {
-            assertion = !config.homelab.privacy-vpn.enable || cfg.masquerade.enable;
+            assertion = !config.homelab.privacy-vpn.present || cfg.masquerade.enable;
             message = "In order to use the privacy VPN, masquerading must be enabled (homelab.cilium.masquerade.enable)";
           }
         ];

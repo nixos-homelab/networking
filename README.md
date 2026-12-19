@@ -49,7 +49,13 @@ policies this repo's `cilium` module gives kubenix pods and `lib.toPorts`, and
   cluster and the clients reach outside the tunnel.
 - **privacy-vpn**: an outbound WireGuard tunnel to an external VPN
   provider, for routing a workload's egress traffic through it (e.g.
-  `homelab-media`'s `rtorrent`).
+  `homelab-media`'s `rtorrent`). It imports `cilium`, whose egress
+  gateway it uses, and `privacy-vpn-contract`.
+- **privacy-vpn-contract**: what other modules read of the privacy VPN
+  without the module that runs it: the read-only
+  `homelab.privacy-vpn.present` and the facts of the tunnel, `interface`,
+  `clientIP`, `gatewayIP` and `egressLabels`, null or empty where it is
+  absent.
 - **external-dns**: [external-dns](https://github.com/kubernetes-sigs/external-dns),
   managing DNS records for cluster services automatically.
 - **unifi**: Unifi Network Controller, for managing Ubiquiti networking
