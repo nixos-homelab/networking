@@ -112,8 +112,8 @@
               ];
             };
             # The workloads of this flake with the contracts of homepage, Alloy, Grafana, Loki and Mimir and none of their
-            # implementations: the manifests as `manifests` checks them, none of the five present, nothing deployed for
-            # Alloy to scrape
+            # implementations; the PostgreSQL and Redis implementations only where a workload asserts on their presence.
+            # The manifests as `manifests` checks them, none of the five present, nothing deployed for Alloy to scrape
             checks.without-providers =
               let
                 providers = [
