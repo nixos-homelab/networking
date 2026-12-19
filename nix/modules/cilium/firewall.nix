@@ -11,6 +11,7 @@
       cfg = config.homelab.cilium.firewall;
       enable = config.homelab.cilium.enable && cfg.enable;
       fw = config.networking.firewall;
+      vpn = config.homelab.privacy-vpn;
       # Host policies match sources, not devices: what reaches the host on its LAN device comes from the LAN (the gateway
       # forwards nothing to it), what comes through the privacy VPN's port mapping from anywhere
       portsOf =
@@ -40,14 +41,16 @@
           }
         ) ports.allowedUDPPortRanges;
       lan = portsOf fw;
-      world = lib.optionals (fw.interfaces ? privacy-vpn) (portsOf fw.interfaces.privacy-vpn);
+      world = lib.optionals (vpn.interface != null && fw.interfaces ? ${vpn.interface}) (
+        portsOf fw.interfaces.${vpn.interface}
+      );
     in
     {
       options.homelab.cilium.firewall = {
         enable = lib.mkEnableOption ''
           the Cilium host firewall in place of the NixOS firewall. The ports in `networking.firewall` are open to the
-          `local-lan` CIDR group, those in `networking.firewall.interfaces.privacy-vpn` to any source, everything to the
-          cluster
+          `local-lan` CIDR group, those on the interface of the privacy VPN (`homelab.privacy-vpn.interface`) to any source,
+          everything to the cluster
         '';
       };
       config = {
@@ -61,10 +64,10 @@
             message = "homelab.cilium.firewall opens the global ports to the local-lan CIDR group, which needs homelab.cilium.cidr-groups";
           }
           {
-            assertion = lib.all (name: name == "privacy-vpn" || portsOf fw.interfaces.${name} == [ ]) (
+            assertion = lib.all (name: name == vpn.interface || portsOf fw.interfaces.${name} == [ ]) (
               lib.attrNames fw.interfaces
             );
-            message = "homelab.cilium.firewall maps only networking.firewall.interfaces.privacy-vpn, not ${lib.concatStringsSep ", " (lib.remove "privacy-vpn" (lib.attrNames fw.interfaces))}";
+            message = "homelab.cilium.firewall maps only the interface of the privacy VPN in networking.firewall.interfaces, not ${lib.concatStringsSep ", " (lib.remove vpn.interface (lib.attrNames fw.interfaces))}";
           }
         ];
         homelab.kubernetes.submodules.instances.cilium-hostfirewall-policy = lib.mkIf enable {
