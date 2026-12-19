@@ -12,19 +12,7 @@
       agent = ''job="cilium-agent"'';
     in
     {
-      options.homelab.cilium.alerts.enable = lib.mkOption {
-        description = "Whether Grafana alerts on Cilium's policy denials and drops.";
-        type = lib.types.bool;
-        default =
-          config.homelab.cilium.enable
-          && config.homelab.cilium.metrics.enable
-          && config.homelab.alloy.present
-          && config.homelab.grafana.alerting.enable;
-        defaultText = lib.literalExpression ''
-          config.homelab.cilium.enable && config.homelab.cilium.metrics.enable && config.homelab.alloy.present && config.homelab.grafana.alerting.enable
-        '';
-      };
-      config = lib.mkIf cfg.alerts.enable {
+      config = lib.mkIf (cfg.enable && cfg.metrics.enable) {
         homelab.grafana.alerting.groups.cilium.rules = {
           policy-denied = g.alert {
             title = "Network policy denying traffic";

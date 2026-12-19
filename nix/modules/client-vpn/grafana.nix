@@ -11,18 +11,6 @@
       j = ''namespace="client-vpn"'';
     in
     {
-      options.homelab.client-vpn.grafana.enable = lib.mkOption {
-        description = "Whether the Workload dashboard has Client VPN's rows.";
-        type = lib.types.bool;
-        default =
-          config.homelab.client-vpn.enable
-          && config.homelab.client-vpn.metrics.enable
-          && config.homelab.alloy.present
-          && config.homelab.grafana.present;
-        defaultText = lib.literalExpression ''
-          config.homelab.client-vpn.enable && config.homelab.client-vpn.metrics.enable && config.homelab.alloy.present && config.homelab.grafana.present
-        '';
-      };
       config = lib.mkMerge [
         {
           homelab.grafana.home.areas.network = {
@@ -30,7 +18,7 @@
             namespaces = lib.mkIf config.homelab.client-vpn.enable [ "client-vpn" ];
           };
         }
-        (lib.mkIf cfg.grafana.enable {
+        (lib.mkIf (cfg.enable && cfg.metrics.enable) {
           homelab.grafana.drilldown.rows.client-vpn = {
             workload = "client-vpn";
             row = g.row { title = "Client VPN"; } (

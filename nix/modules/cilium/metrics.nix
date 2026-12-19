@@ -2,7 +2,7 @@
 # (homelab.alloy.nodeTargets). All of them are on the host network: their pods, where there are any, have the host's
 # identity, so no endpoint policy admits Alloy, and these egress policies let it out to `host` and `remote-node`
 # instead. The host firewall already lets the cluster in on every port
-{ self, ... }:
+{ self, inputs, ... }:
 {
   homelab.features.cilium =
     {
@@ -87,7 +87,7 @@
                     }
                   ]) { spec.endpointSelector.matchLabels."cluster.local/${name}-egress" = "allow"; }
                 )
-              ) config.homelab.alloy.nodeTargets;
+              ) (inputs.homelab-monitoring.lib.entries.enabled config.homelab.alloy.nodeTargets);
             };
           }
         ]

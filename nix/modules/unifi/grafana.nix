@@ -11,18 +11,6 @@
       j = ''namespace="unifi"'';
     in
     {
-      options.homelab.unifi.grafana.enable = lib.mkOption {
-        description = "Whether the Workload dashboard has UniFi's rows.";
-        type = lib.types.bool;
-        default =
-          config.homelab.unifi.enable
-          && config.homelab.unifi.metrics.enable
-          && config.homelab.alloy.present
-          && config.homelab.grafana.present;
-        defaultText = lib.literalExpression ''
-          config.homelab.unifi.enable && config.homelab.unifi.metrics.enable && config.homelab.alloy.present && config.homelab.grafana.present
-        '';
-      };
       config = lib.mkMerge [
         {
           homelab.grafana.home.areas.network = {
@@ -30,7 +18,7 @@
             namespaces = lib.mkIf config.homelab.unifi.enable [ "unifi" ];
           };
         }
-        (lib.mkIf cfg.grafana.enable {
+        (lib.mkIf (cfg.enable && cfg.metrics.enable) {
           homelab.grafana.home.graphs.wan = {
             title = "WAN throughput";
             description = "The gateway's WAN port, from UniFi Poller: received above zero, sent below";

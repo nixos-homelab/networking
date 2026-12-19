@@ -23,18 +23,6 @@
       };
     in
     {
-      options.homelab.cilium.grafana.enable = lib.mkOption {
-        description = "Whether the Cluster dashboard has Cilium's panels.";
-        type = lib.types.bool;
-        default =
-          config.homelab.cilium.enable
-          && config.homelab.cilium.metrics.enable
-          && config.homelab.alloy.present
-          && config.homelab.grafana.present;
-        defaultText = lib.literalExpression ''
-          config.homelab.cilium.enable && config.homelab.cilium.metrics.enable && config.homelab.alloy.present && config.homelab.grafana.present
-        '';
-      };
       config = lib.mkMerge [
         {
           homelab.grafana.home.areas.network = {
@@ -42,7 +30,7 @@
             namespaces = lib.mkIf config.homelab.cilium.enable [ "cilium" ];
           };
         }
-        (lib.mkIf config.homelab.cilium.grafana.enable {
+        (lib.mkIf (config.homelab.cilium.enable && config.homelab.cilium.metrics.enable) {
           homelab.grafana.overviews.cluster = {
             title = "Cluster";
             panels = {
