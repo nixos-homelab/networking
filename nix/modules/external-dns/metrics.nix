@@ -2,12 +2,12 @@
 { inputs, ... }:
 { lib, config, ... }:
 {
-  imports = [ inputs.homelab-monitoring.nixosModules.alloy ];
+  imports = [ inputs.homelab-monitoring.nixosModules.alloy-contract ];
   options.homelab.external-dns.metrics.enable = lib.mkOption {
     description = "Whether Alloy scrapes external-dns' metrics.";
     type = lib.types.bool;
-    default = config.homelab.alloy.enable;
-    defaultText = lib.literalExpression "config.homelab.alloy.enable";
+    default = config.homelab.alloy.present;
+    defaultText = lib.literalExpression "config.homelab.alloy.present";
   };
   config = lib.mkIf config.homelab.external-dns.metrics.enable {
     homelab.alloy.monitors = {

@@ -3,7 +3,7 @@
 { inputs, ... }:
 { ... }:
 {
-  imports = [ inputs.homelab-monitoring.nixosModules.alloy ];
+  imports = [ inputs.homelab-monitoring.nixosModules.alloy-contract ];
   config = {
     homelab.alloy.logs.pods = {
       external-dns = {

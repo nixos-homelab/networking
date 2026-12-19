@@ -46,12 +46,12 @@ let
     );
 in
 {
-  imports = [ inputs.homelab-monitoring.nixosModules.alloy ];
+  imports = [ inputs.homelab-monitoring.nixosModules.alloy-contract ];
   options.homelab.client-vpn.metrics.enable = lib.mkOption {
     description = "Whether Alloy scrapes the client VPN's peers, and runs a WireGuard exporter as a sidecar of each group.";
     type = lib.types.bool;
-    default = config.homelab.alloy.enable;
-    defaultText = lib.literalExpression "config.homelab.alloy.enable";
+    default = config.homelab.alloy.present;
+    defaultText = lib.literalExpression "config.homelab.alloy.present";
   };
   config = lib.mkIf (cfg.enable && cfg.metrics.enable) (
     lib.mkMerge [
@@ -59,7 +59,7 @@ in
         # The pods' own port is WireGuard's
         homelab.alloy.monitors.client-vpn.podPort = port;
       }
-      (lib.mkIf config.homelab.alloy.enable {
+      (lib.mkIf config.homelab.alloy.present {
         homelab.cluster.images = [ image ];
         homelab.kubernetes.submodules.instances.client-vpn.config = {
           kubernetes.resources.configMaps.client-vpn-peer-names = {

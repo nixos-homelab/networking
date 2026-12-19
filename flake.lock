@@ -252,11 +252,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797686912,
-        "narHash": "sha256-OLOMINKPXQuz0CWeCMAejkxJXnQ7dBFxjGtWXMrvLR0=",
+        "lastModified": 1797688483,
+        "narHash": "sha256-usWrC/7DefusKkzIMxdZKgMvXaU0NZj86coZZ7HWmHE=",
         "owner": "nixos-homelab",
         "repo": "monitoring",
-        "rev": "bfddeed5bc50e85cd9cd33122131d183869ec39b",
+        "rev": "ae3d84113a7935538bb7942209bf4f7760d13f34",
         "type": "github"
       },
       "original": {
@@ -290,11 +290,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797686892,
-        "narHash": "sha256-Ivr5hlgu2b7w87LXvtJltiisY2MKTGyGpryxMCXzBLg=",
+        "lastModified": 1797687596,
+        "narHash": "sha256-mss7C41OuALuwPPaBpRnt0G5l9L44V8tD7FlqDrIE/M=",
         "owner": "nixos-homelab",
         "repo": "shared",
-        "rev": "4ae6b6aa92a0dd9d8311b6a0a007a68a9eda920d",
+        "rev": "b7b68012285f807060f1eb33b9d912d5369318bc",
         "type": "github"
       },
       "original": {

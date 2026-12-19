@@ -9,7 +9,7 @@ let
   cfg = config.homelab.client-vpn;
 in
 {
-  imports = [ inputs.homelab-monitoring.nixosModules.alloy ];
+  imports = [ inputs.homelab-monitoring.nixosModules.alloy-contract ];
   config = lib.mkIf cfg.enable {
     homelab.alloy.logs = {
       # Rust's env_logger: [2026-11-18T07:22:07Z INFO  target] message

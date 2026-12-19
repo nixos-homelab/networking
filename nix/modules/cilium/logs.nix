@@ -6,7 +6,7 @@
   ...
 }:
 {
-  imports = [ inputs.homelab-monitoring.nixosModules.alloy ];
+  imports = [ inputs.homelab-monitoring.nixosModules.alloy-contract ];
   config = lib.mkIf config.homelab.cilium.enable {
     homelab.alloy.logs.pods = {
       cilium-agent = {

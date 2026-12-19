@@ -10,18 +10,20 @@ let
   agent = ''job="cilium-agent"'';
 in
 {
-  imports = [ inputs.homelab-monitoring.nixosModules.grafana ];
+  imports = [
+    inputs.homelab-monitoring.nixosModules.alloy-contract
+    inputs.homelab-monitoring.nixosModules.grafana-contract
+  ];
   options.homelab.cilium.alerts.enable = lib.mkOption {
     description = "Whether Grafana alerts on Cilium's policy denials and drops.";
     type = lib.types.bool;
     default =
-      cfg.enable
-      && cfg.metrics.enable
-      && config.homelab.alloy.enable
+      config.homelab.cilium.enable
+      && config.homelab.cilium.metrics.enable
+      && config.homelab.alloy.present
       && config.homelab.grafana.alerting.enable;
     defaultText = lib.literalExpression ''
-      config.homelab.cilium.enable && config.homelab.cilium.metrics.enable && config.homelab.alloy.enable
-      && config.homelab.grafana.alerting.enable
+      config.homelab.cilium.enable && config.homelab.cilium.metrics.enable && config.homelab.alloy.present && config.homelab.grafana.alerting.enable
     '';
   };
   config = lib.mkIf cfg.alerts.enable {

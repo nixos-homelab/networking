@@ -24,19 +24,19 @@ let
   };
 in
 {
-  imports = [ inputs.homelab-monitoring.nixosModules.alloy ];
+  imports = [ inputs.homelab-monitoring.nixosModules.alloy-contract ];
   options.homelab.cilium.metrics.enable = lib.mkOption {
     description = "Whether Alloy scrapes the Cilium agent's and operator's metrics, and the agent serves them.";
     type = lib.types.bool;
-    default = config.homelab.alloy.enable;
-    defaultText = lib.literalExpression "config.homelab.alloy.enable";
+    default = config.homelab.alloy.present;
+    defaultText = lib.literalExpression "config.homelab.alloy.present";
   };
   config = lib.mkIf cfg.enable (
     lib.mkMerge [
       (lib.mkIf cfg.metrics.enable {
         # The agent serves none by default; a headless Service each for the ServiceMonitors. It changes the agent's
         # pods, so only while Alloy is on
-        homelab.cilium.extraConfig = lib.mkIf config.homelab.alloy.enable {
+        homelab.cilium.extraConfig = lib.mkIf config.homelab.alloy.present {
           prometheus.enabled = true;
           prometheus.metricsService = true;
           operator.prometheus.metricsService = true;
