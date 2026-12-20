@@ -62,6 +62,50 @@ in
               _name: value: builtins.length (builtins.attrNames (enabledPeerConfigs value.peers)) == 1
             ) cfg.groups
           );
+      configData = lib.mapAttrs' (group: spec: {
+        name = "${group}.conf";
+        value = ''
+          [Interface]
+          PrivateKey = ''${PRIVATE_KEY}
+          Address = ${
+            lib.join "," (
+              lib.filter (ip: ip != null) [
+                spec.gatewayIPv4
+                spec.gatewayIPv6
+              ]
+            )
+          }
+          ListenPort = ${builtins.toString listenPort}
+          PostUp   = iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
+          PostUp   = ip6tables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
+          PostDown = iptables -t nat -D POSTROUTING -o eth0 -j MASQUERADE
+          PostDown = ip6tables -t nat -D POSTROUTING -o eth0 -j MASQUERADE
+
+          ${lib.join "\n" (
+            lib.mapAttrsToList (
+              _name:
+              {
+                publicKey,
+                ipv4,
+                ipv6,
+                ...
+              }:
+              ''
+                [Peer]
+                PublicKey = ${publicKey}
+                AllowedIPs = ${
+                  lib.join "," (
+                    lib.filter (ip: ip != null) [
+                      ipv4
+                      ipv6
+                    ]
+                  )
+                }
+              ''
+            ) (lib.filterAttrs (_name: value: value.enable) spec.peers)
+          )}
+        '';
+      }) cfg.groups;
     in
     {
       imports = [
@@ -298,50 +342,7 @@ in
               };
               configMaps.client-vpn = {
                 metadata.labels."app.kubernetes.io/name" = "client-vpn";
-                data = lib.mapAttrs' (group: spec: {
-                  name = "${group}.conf";
-                  value = ''
-                    [Interface]
-                    PrivateKey = ''${PRIVATE_KEY}
-                    Address = ${
-                      lib.join "," (
-                        lib.filter (ip: ip != null) [
-                          spec.gatewayIPv4
-                          spec.gatewayIPv6
-                        ]
-                      )
-                    }
-                    ListenPort = ${builtins.toString listenPort}
-                    PostUp   = iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
-                    PostUp   = ip6tables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
-                    PostDown = iptables -t nat -D POSTROUTING -o eth0 -j MASQUERADE
-                    PostDown = ip6tables -t nat -D POSTROUTING -o eth0 -j MASQUERADE
-
-                    ${lib.join "\n" (
-                      lib.mapAttrsToList (
-                        _name:
-                        {
-                          publicKey,
-                          ipv4,
-                          ipv6,
-                          ...
-                        }:
-                        ''
-                          [Peer]
-                          PublicKey = ${publicKey}
-                          AllowedIPs = ${
-                            lib.join "," (
-                              lib.filter (ip: ip != null) [
-                                ipv4
-                                ipv6
-                              ]
-                            )
-                          }
-                        ''
-                      ) (lib.filterAttrs (_name: value: value.enable) spec.peers)
-                    )}
-                  '';
-                }) cfg.groups;
+                data = configData;
               };
               ciliumNetworkPolicies.world-to-client-vpn = {
                 metadata.labels."app.kubernetes.io/name" = "client-vpn";
@@ -416,6 +417,10 @@ in
                   metadata.labels = forcedLabels group;
                   spec.selector.matchLabels = forcedLabels group;
                   spec.template.metadata.labels = forcedLabels group;
+                  # The init container renders the config once per pod start, so the pod is replaced when its group changes
+                  spec.template.metadata.annotations."cluster.local/config-checksum" = builtins.hashString "sha256" (
+                    builtins.toJSON configData."${group}.conf"
+                  );
                   spec.template.spec = {
                     initContainers.render-config = {
                       image = "${container-utils.buildArgs.name}:${container-utils.imageTag}";
