@@ -98,7 +98,10 @@
                 "privacy-vpn"
                 "unifi"
               ] self.nixosModules;
-              host = ./nix/host.nix;
+              hosts = {
+                privacy-vpn = ./nix/hosts/privacy-vpn.nix;
+                unifi = ./nix/hosts/unifi.nix;
+              };
               readme = ./README.md;
             };
             # Addresses from the documentation ranges, keys all zero

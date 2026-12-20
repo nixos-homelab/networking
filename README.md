@@ -28,9 +28,11 @@ policies this repo's `cilium` module gives kubenix pods and `lib.toPorts`, and
 ```
 
 A host sets what the [setup of
-homelab-shared](https://github.com/nixos-homelab/shared#setup) names,
-imports the modules it runs and sets what they need, here with
-placeholder values:
+homelab-shared](https://github.com/nixos-homelab/shared#setup) names
+and imports the modules it runs.
+
+A host that runs privacy-vpn adds the WireGuard server of the VPN
+provider, here with placeholder values:
 
 ```nix
 { inputs, ... }:
@@ -40,6 +42,19 @@ placeholder values:
     gatewayAddress = "[2001:db8::10]:51820";
     gatewayPublicKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
   };
+}
+```
+
+- `homelab.privacy-vpn.gatewayAddress` and `.gatewayPublicKey`: the
+  endpoint and the public key of the WireGuard server of the VPN
+  provider.
+
+A host that runs unifi permits its unfree packages:
+
+```nix
+{ inputs, ... }:
+{
+  imports = [ inputs.homelab-networking.nixosModules.unifi ];
   nixpkgs.config.allowUnfreePackages = [
     "unifi-controller"
     "mongodb"
@@ -47,11 +62,8 @@ placeholder values:
 }
 ```
 
-- `homelab.privacy-vpn.gatewayAddress` and `.gatewayPublicKey`: the
-  endpoint and the public key of the WireGuard server of the VPN
-  provider.
-- `nixpkgs.config.allowUnfreePackages`: `unifi` runs the UniFi
-  controller and MongoDB, both unfree. `allowUnfree = true` or an
+- `nixpkgs.config.allowUnfreePackages`: the UniFi controller and
+  MongoDB are unfree. `allowUnfree = true` or an
   `allowUnfreePredicate` that allows them does as well.
 
 `cilium` implements the Gateway API and sets
