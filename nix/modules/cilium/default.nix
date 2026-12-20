@@ -5,7 +5,7 @@
   ...
 }:
 let
-  inherit (config.homelab.features) cilium-crds privacy-vpn-contract;
+  inherit (config.homelab.features) cilium-contract cilium-crds privacy-vpn-contract;
 in
 {
   homelab.features.cilium =
@@ -113,6 +113,7 @@ in
     {
       imports = [
         inputs.homelab-shared.nixosModules.cluster
+        cilium-contract
         cilium-crds
         privacy-vpn-contract
         inputs.homelab-monitoring.nixosModules.alloy-contract
@@ -121,36 +122,6 @@ in
       options.homelab.cilium = {
         enable = lib.mkEnableOption "cilium" // {
           default = true;
-        };
-        lbIpBlock4.cidr = lib.mkOption {
-          description = "IPv4 CIDR for the load balancers";
-          type = lib.types.nullOr lib.types.str;
-          default = "10.44.0.0/16";
-        };
-        lbIpBlock4.start = lib.mkOption {
-          description = "IP Pool range start for the load balancers";
-          type = lib.types.str;
-          default = "10.44.0.2";
-        };
-        lbIpBlock4.stop = lib.mkOption {
-          description = "IP Pool range end for the load balancers";
-          type = lib.types.str;
-          default = "10.44.0.254";
-        };
-        lbIpBlock6.cidr = lib.mkOption {
-          description = "IPv6 CIDR for the load balancers";
-          type = lib.types.nullOr lib.types.str;
-          default = null;
-        };
-        lbIpBlock6.start = lib.mkOption {
-          description = "IPv6 Pool range start for the load balancers";
-          type = lib.types.nullOr lib.types.str;
-          default = null;
-        };
-        lbIpBlock6.stop = lib.mkOption {
-          description = "IPv6 Pool range end for the load balancers";
-          type = lib.types.nullOr lib.types.str;
-          default = null;
         };
         masquerade.enable = lib.mkOption {
           description = "Whether to turn on masquerading, which the privacy VPN needs";

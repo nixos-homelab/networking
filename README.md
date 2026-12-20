@@ -76,13 +76,19 @@ Importing a module turns its workload on; `homelab.<name>.enable = false` turns 
 - **cilium**: the [Cilium](https://cilium.io) CNI, plus the LoadBalancer
   IP pool it hands out from -- see [the Cilium network policies docs](https://nixos-homelab.github.io/networking/cilium/) for
   the policies it gives the pods of kubenix submodules.
+- **cilium-contract**: the address blocks of the load balancers,
+  `homelab.cilium.lbIpBlock4` and `lbIpBlock6`, which `cilium` hands
+  out from and `client-vpn` routes to its peers. A host that only pairs
+  with the client VPN imports it alone to give its peers the blocks.
 - **cilium-crds**: the kubenix types of the Cilium CRDs, for modules that
   write Cilium resources; it deploys nothing.
 - **client-vpn**: the inbound WireGuard gateway -- named access groups,
   each scoped to specific services or full cluster access, for remote
   `kubectl`/service access. Its endpoints get their addresses from a
   LoadBalancer pool of their own, which the network routes to the
-  cluster and the clients reach outside the tunnel.
+  cluster and the clients reach outside the tunnel. A host that pairs
+  with a group routes the load-balancer blocks of `cilium-contract`
+  through the tunnel.
 - **privacy-vpn**: an outbound WireGuard tunnel to an external VPN
   provider, for routing a workload's egress traffic through it (e.g.
   `homelab-media`'s `rtorrent`). It imports `cilium`, whose egress

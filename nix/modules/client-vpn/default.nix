@@ -5,7 +5,7 @@
   ...
 }:
 let
-  inherit (config.homelab.features) cilium-crds;
+  inherit (config.homelab.features) cilium-contract cilium-crds;
 in
 {
   homelab.features.client-vpn =
@@ -66,6 +66,7 @@ in
     {
       imports = [
         inputs.homelab-shared.nixosModules.cluster
+        cilium-contract
         cilium-crds
         inputs.setup-secrets.nixosModules.default
         inputs.homelab-monitoring.nixosModules.alloy-contract
