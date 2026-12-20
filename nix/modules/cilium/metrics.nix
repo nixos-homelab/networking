@@ -53,6 +53,7 @@
                 egress = "cilium";
               };
             };
+            homelab.kubernetes.submodules.instances.cilium-metrics.submodule = "manifest";
             homelab.kubernetes.submodules.instances.cilium-metrics.config.kubernetes.resources.ciliumClusterwideNetworkPolicies.pod-to-cilium =
               lib.recursiveUpdate (hostEgress [
                 {
@@ -66,7 +67,7 @@
               ]) { spec.endpointSelector.matchLabels."cluster.local/cilium-egress" = "allow"; };
           })
           # Alloy's own: the kubelets and its node targets
-          {
+          (lib.mkIf config.homelab.alloy.present {
             homelab.kubernetes.submodules.instances.cilium-metrics = {
               submodule = "manifest";
               config.kubernetes.resources.ciliumClusterwideNetworkPolicies = {
@@ -89,7 +90,7 @@
                 )
               ) (inputs.homelab-monitoring.lib.entries.enabled config.homelab.alloy.nodeTargets);
             };
-          }
+          })
         ]
       );
     };
