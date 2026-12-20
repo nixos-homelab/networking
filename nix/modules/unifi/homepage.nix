@@ -26,11 +26,11 @@
             };
           };
           sections.Networking.enable = lib.mkDefault true;
-          services.Networking.unifi = {
+          services.Networking.UniFi = {
             enable = lib.mkDefault true;
             icon = "unifi.png";
             href = "https://unifi.${config.homelab.workloads.domain}";
-            description = "Unifi Controller";
+            description = "UniFi Controller";
           };
         };
       };
