@@ -13,14 +13,6 @@
         warn = 0.8;
         crit = 0.9;
       };
-      panel = order: w: h: panel: {
-        inherit
-          order
-          w
-          h
-          panel
-          ;
-      };
     in
     {
       config = lib.mkMerge [
@@ -34,7 +26,7 @@
           homelab.grafana.overviews.cluster = {
             title = "Cluster";
             panels = {
-              endpoints = panel 24 3 4 (
+              endpoints = g.at 24 3 4 (
                 g.ratio {
                   title = "Endpoints";
                   description = "Cilium's endpoints (a pod each, and the host) whose policy is in place, of all of them";
@@ -42,7 +34,7 @@
                   all = "sum(cilium_endpoint{${agent}})";
                 }
               );
-              denied = panel 25 3 4 (
+              denied = g.at 25 3 4 (
                 g.stat {
                   title = "Policy denied";
                   description = "Packets a network policy dropped, per second: a pod talking to something it isn't allowed to. The drops graph has where they go";
@@ -55,7 +47,7 @@
                   ];
                 }
               );
-              map-pressure = panel 26 3 4 (
+              map-pressure = g.at 26 3 4 (
                 g.stat {
                   title = "BPF maps";
                   description = "How full Cilium's fullest BPF map is: a full connection-tracking or NAT map drops new connections. Orange from 80 %, red from 90 %";
@@ -64,7 +56,7 @@
                   queries = [ (g.prom "max(cilium_bpf_map_pressure{${agent}})" { }) ];
                 }
               );
-              controller-failures = panel 27 3 4 (
+              controller-failures = g.at 27 3 4 (
                 g.stat {
                   title = "Controllers";
                   description = "Runs of Cilium's controllers (the loops keeping endpoints, identities and policy in sync) that failed in the hour before; orange from 1, red from 10";
@@ -81,7 +73,7 @@
                   ];
                 }
               );
-              traffic = panel 500 8 8 (
+              traffic = g.at 500 8 8 (
                 g.timeseries {
                   title = "Forwarded and dropped";
                   description = "The traffic Cilium's datapath forwarded, above the line, and dropped, below, in both directions together";
@@ -111,7 +103,7 @@
                   ];
                 }
               );
-              drops = panel 501 8 8 (
+              drops = g.at 501 8 8 (
                 g.timeseries {
                   title = "Drops by reason";
                   description = "Packets dropped per second, by reason and direction, stacked. Policy denied is network policy at work; Unsupported L2/L3 protocol and Unknown L3 target address are mostly broadcast and IPv6 noise the datapath has no use for";
@@ -131,7 +123,7 @@
                   options.legend.width = 360;
                 }
               );
-              maps = panel 502 8 8 (
+              maps = g.at 502 8 8 (
                 g.bargauge {
                   title = "BPF map pressure";
                   description = "The ten fullest of Cilium's BPF maps; ct is connection tracking, nat the NAT table, ipcache the identities of the cluster's addresses. Orange from 80 %, red from 90 %";
