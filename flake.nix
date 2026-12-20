@@ -118,9 +118,9 @@
                 ./nix/tests/config.nix
                 {
                   nixpkgs.config.allowUnfreePackages = [
-"unifi-controller"
-"mongodb"
-];
+                    "unifi-controller"
+                    "mongodb"
+                  ];
                 }
               ];
             };
@@ -156,9 +156,9 @@
                       ./nix/tests/config.nix
                       {
                         nixpkgs.config.allowUnfreePackages = [
-"unifi-controller"
-"mongodb"
-];
+                          "unifi-controller"
+                          "mongodb"
+                        ];
                       }
                     ];
                   })
@@ -217,9 +217,9 @@
                 ./nix/tests/config.nix
                 {
                   nixpkgs.config.allowUnfreePackages = [
-"unifi-controller"
-"mongodb"
-];
+                    "unifi-controller"
+                    "mongodb"
+                  ];
                 }
               ];
             };
