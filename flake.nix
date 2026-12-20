@@ -114,12 +114,10 @@
                 inputs.homelab-monitoring.nixosModules.alloy
                 ./nix/tests/config.nix
                 {
-                  nixpkgs.config.allowUnfreePredicate =
-                    pkg:
-                    builtins.elem (lib.getName pkg) [
-                      "unifi-controller"
-                      "mongodb"
-                    ];
+                  nixpkgs.config.allowUnfreePackages = [
+"unifi-controller"
+"mongodb"
+];
                 }
               ];
             };
@@ -154,12 +152,10 @@
                       { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
                       ./nix/tests/config.nix
                       {
-                        nixpkgs.config.allowUnfreePredicate =
-                          pkg:
-                          builtins.elem (lib.getName pkg) [
-                            "unifi-controller"
-                            "mongodb"
-                          ];
+                        nixpkgs.config.allowUnfreePackages = [
+"unifi-controller"
+"mongodb"
+];
                       }
                     ];
                   })
@@ -217,12 +213,10 @@
                 inputs.homelab-shared.lib.checks.certManagerFixture
                 ./nix/tests/config.nix
                 {
-                  nixpkgs.config.allowUnfreePredicate =
-                    pkg:
-                    builtins.elem (lib.getName pkg) [
-                      "unifi-controller"
-                      "mongodb"
-                    ];
+                  nixpkgs.config.allowUnfreePackages = [
+"unifi-controller"
+"mongodb"
+];
                 }
               ];
             };
