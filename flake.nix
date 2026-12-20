@@ -114,21 +114,17 @@
             # Addresses from the documentation ranges, keys all zero
             checks.manifests = inputs.homelab-shared.lib.checks.manifests {
               inherit pkgs;
+              inputs = hostInputs;
               modules = [
                 inputs.homelab-shared.lib.checks.certManagerFixture
                 inputs.homelab-shared.nixosModules.homepage
               ]
               ++ features
+              ++ lib.attrValues hosts
               ++ [
                 # Evaluates the metrics parts of the modules, off without Alloy
                 inputs.homelab-monitoring.nixosModules.alloy
                 ./nix/tests/config.nix
-                {
-                  nixpkgs.config.allowUnfreePackages = [
-                    "unifi-controller"
-                    "mongodb"
-                  ];
-                }
               ];
             };
             # The workloads of this flake without the providers of what they write for
