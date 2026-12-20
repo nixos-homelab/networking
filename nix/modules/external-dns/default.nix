@@ -91,10 +91,7 @@
           externalDNSImage
           webhookImage
         ];
-        homelab.cluster.manifests = {
-          dnsendpoint.source = dnsendpointCrd;
-          external-dns-static.source = ./external-dns.yaml;
-        };
+        homelab.cluster.manifests.dnsendpoint.source = dnsendpointCrd;
         # DNSEndpoint, typed from the CRD installed above
         homelab.kubernetes.kubernetes.customTypes = lib.concatMap inputs.homelab-shared.lib.crd2types.customTypes (
           kubelib.fromYAML (builtins.readFile dnsendpointCrd)
@@ -150,6 +147,10 @@
               };
             };
           };
+          # In the manifest with the Deployment, as `external-dns-static` came before it (see cert-manager)
+          config.kubernetes.api.resources = inputs.homelab-shared.lib.k8s.toResources (
+            kubelib.fromYAML (builtins.readFile ./external-dns.yaml)
+          );
           config.kubernetes.resources.deployments.external-dns.spec.template.spec = {
             serviceAccountName = "external-dns";
             containers = {
