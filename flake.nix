@@ -58,6 +58,14 @@
       }:
       let
         features = lib.attrValues config.homelab.features;
+        # The host files of the README, by feature, and the inputs they import from
+        hosts = {
+          privacy-vpn = ./nix/hosts/privacy-vpn.nix;
+          unifi = ./nix/hosts/unifi.nix;
+        };
+        hostInputs = inputs // {
+          homelab-networking = self;
+        };
       in
       {
         imports = [
@@ -87,9 +95,7 @@
             # Each workload feature evaluates with k3s and the host modules of shared and of the README, and nothing else
             checks.alone = inputs.homelab-shared.lib.checks.alone {
               inherit pkgs;
-              inputs = inputs // {
-                homelab-networking = self;
-              };
+              inputs = hostInputs;
               features = lib.getAttrs [
                 "cilium"
                 "client-vpn"
@@ -98,10 +104,7 @@
                 "privacy-vpn"
                 "unifi"
               ] self.nixosModules;
-              hosts = {
-                privacy-vpn = ./nix/hosts/privacy-vpn.nix;
-                unifi = ./nix/hosts/unifi.nix;
-              };
+              inherit hosts;
               readme = ./README.md;
             };
             # Addresses from the documentation ranges, keys all zero
@@ -127,38 +130,38 @@
             # The workloads of this flake without the providers of what they write for
             checks.without-providers = inputs.homelab-monitoring.lib.providers.check {
               inherit pkgs;
-              modules = features ++ [
-                inputs.homelab-shared.lib.checks.certManagerFixture
-                ./nix/tests/config.nix
-                {
-                  nixpkgs.config.allowUnfreePackages = [
-                    "unifi-controller"
-                    "mongodb"
-                  ];
-                }
-              ];
+              inputs = hostInputs;
+              modules =
+                features
+                ++ lib.attrValues hosts
+                ++ [
+                  inputs.homelab-shared.lib.checks.certManagerFixture
+                  ./nix/tests/config.nix
+                ];
             };
             # The PromQL of this flake's alert rules through promtool
             checks.promql = inputs.homelab-monitoring.lib.alerts.check {
               inherit pkgs;
-              modules = features ++ [
-                inputs.homelab-shared.lib.checks.certManagerFixture
-                ./nix/tests/config.nix
-              ];
+              inputs = hostInputs;
+              modules =
+                features
+                ++ lib.attrValues hosts
+                ++ [
+                  inputs.homelab-shared.lib.checks.certManagerFixture
+                  ./nix/tests/config.nix
+                ];
             };
             # The parsers of this flake's workloads on their examples, through the pinned Alloy and Loki
             checks.logs = inputs.homelab-monitoring.lib.logs.check {
               inherit pkgs;
-              modules = features ++ [
-                inputs.homelab-shared.lib.checks.certManagerFixture
-                ./nix/tests/config.nix
-                {
-                  nixpkgs.config.allowUnfreePackages = [
-                    "unifi-controller"
-                    "mongodb"
-                  ];
-                }
-              ];
+              inputs = hostInputs;
+              modules =
+                features
+                ++ lib.attrValues hosts
+                ++ [
+                  inputs.homelab-shared.lib.checks.certManagerFixture
+                  ./nix/tests/config.nix
+                ];
             };
             # The VM tests, under the NixOS test driver (needs KVM): `nix build .#nixosTests.<name>`. They stay out of the
             # checks, so a plain `nix flake check` takes minutes; CI runs both

@@ -39,7 +39,7 @@ in
       };
     };
     privacy-vpn = {
-      gatewayAddress = "[2001:db8:0:3::10]:51820";
+      gatewayAddress = "[2001:db8::10]:51820";
       gatewayPublicKey = key;
       clientIP4 = "10.2.0.2";
       clientIP6 = "fd00:2::2";
