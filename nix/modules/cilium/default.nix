@@ -112,6 +112,7 @@ in
     in
     {
       imports = [
+        inputs.homelab-shared.nixosModules.cluster
         cilium-crds
         privacy-vpn-contract
         inputs.homelab-monitoring.nixosModules.alloy-contract
@@ -164,6 +165,7 @@ in
         };
       };
       config = lib.mkIf cfg.enable {
+        homelab.workloads.gatewayClassName = lib.mkDefault "cilium";
         homelab.cluster.imageLocks.${toString ./images.lock} = cilium.refs;
         homelab.cluster.sourceLocks.${toString ../../../.github/pins.lock} = {
           ${gatewayAPI.key} = gatewayAPI.unlocked;

@@ -62,6 +62,8 @@ in
     in
     {
       imports = [
+        inputs.homelab-shared.nixosModules.cluster
+        inputs.setup-secrets.nixosModules.default
         homepage
         inputs.homelab-monitoring.nixosModules.alloy-contract
         inputs.homelab-monitoring.nixosModules.grafana-contract

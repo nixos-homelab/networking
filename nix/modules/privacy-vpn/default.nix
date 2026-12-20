@@ -19,6 +19,7 @@ in
     in
     {
       imports = [
+        inputs.homelab-shared.nixosModules.cluster
         cilium
         privacy-vpn-contract
         inputs.setup-secrets.nixosModules.default

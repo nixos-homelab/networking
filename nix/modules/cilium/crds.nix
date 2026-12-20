@@ -32,6 +32,7 @@
       );
     in
     {
+      imports = [ inputs.homelab-shared.nixosModules.cluster ];
       homelab.cluster.sourceLocks.${toString ../../../.github/pins.lock}.${cilium.key} = cilium.unlocked;
       homelab.cluster.runtimeCRDs = files;
       homelab.kubernetes.kubernetes.customTypes = lib.concatMap shared.crd2types.customTypes (

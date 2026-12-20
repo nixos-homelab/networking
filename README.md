@@ -27,12 +27,35 @@ policies this repo's `cilium` module gives kubenix pods and `lib.toPorts`, and
 }
 ```
 
+A host sets what the [setup of
+homelab-shared](https://github.com/nixos-homelab/shared#setup) names,
+imports the modules it runs and sets what they need, here with
+placeholder values:
+
 ```nix
 { inputs, ... }:
 {
-  imports = [ inputs.homelab-networking.nixosModules.cilium ];
+  imports = [ inputs.homelab-networking.nixosModules.privacy-vpn ];
+  homelab.privacy-vpn = {
+    gatewayAddress = "[2001:db8::10]:51820";
+    gatewayPublicKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+  };
+  nixpkgs.config.allowUnfreePackages = [
+    "unifi-controller"
+    "mongodb"
+  ];
 }
 ```
+
+- `homelab.privacy-vpn.gatewayAddress` and `.gatewayPublicKey`: the
+  endpoint and the public key of the WireGuard server of the VPN
+  provider.
+- `nixpkgs.config.allowUnfreePackages`: `unifi` runs the UniFi
+  controller and MongoDB, both unfree. `allowUnfree = true` or an
+  `allowUnfreePredicate` that allows them does as well.
+
+`cilium` implements the Gateway API and sets
+`homelab.workloads.gatewayClassName` to `cilium` by default.
 
 Importing a module turns its workload on; `homelab.<name>.enable = false` turns it off.
 

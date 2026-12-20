@@ -1,4 +1,7 @@
-{ inputs, ... }:
+{ config, inputs, ... }:
+let
+  inherit (config.homelab.features) cilium-crds;
+in
 {
   homelab.features.netutils =
     {
@@ -11,6 +14,10 @@
       container-utils = inputs.homelab-shared.packages.${pkgs.stdenv.hostPlatform.system}.container-utils;
     in
     {
+      imports = [
+        inputs.homelab-shared.nixosModules.cluster
+        cilium-crds
+      ];
       options.homelab.netutils = {
         enable = lib.mkEnableOption "the netutils debugging container" // {
           default = true;

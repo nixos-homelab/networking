@@ -84,6 +84,23 @@
               deadnix --fail --no-lambda-pattern-names ${self}
               touch $out
             '';
+            # Each workload feature evaluates with k3s and the host modules of shared and of the README, and nothing else
+            checks.alone = inputs.homelab-shared.lib.checks.alone {
+              inherit pkgs;
+              inputs = inputs // {
+                homelab-networking = self;
+              };
+              features = lib.getAttrs [
+                "cilium"
+                "client-vpn"
+                "external-dns"
+                "netutils"
+                "privacy-vpn"
+                "unifi"
+              ] self.nixosModules;
+              host = ./nix/host.nix;
+              readme = ./README.md;
+            };
             # Addresses from the documentation ranges, keys all zero
             checks.manifests = inputs.homelab-shared.lib.checks.manifests {
               inherit pkgs;
