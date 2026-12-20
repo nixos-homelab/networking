@@ -81,9 +81,12 @@
         inputs.homelab-monitoring.nixosModules.grafana-contract
       ];
       options.homelab.external-dns = {
+        enable = lib.mkEnableOption "external-dns" // {
+          default = true;
+        };
         debug = lib.mkEnableOption "debug mode";
       };
-      config = {
+      config = lib.mkIf cfg.enable {
         homelab.cluster.images = [
           externalDNSImage
           webhookImage

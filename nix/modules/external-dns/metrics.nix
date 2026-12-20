@@ -2,6 +2,9 @@
 {
   homelab.features.external-dns =
     { lib, config, ... }:
+    let
+      cfg = config.homelab.external-dns;
+    in
     {
       options.homelab.external-dns.metrics.enable = lib.mkOption {
         description = "Whether Alloy scrapes external-dns' metrics.";
@@ -9,7 +12,7 @@
         default = config.homelab.alloy.present;
         defaultText = lib.literalExpression "config.homelab.alloy.present";
       };
-      config = lib.mkIf config.homelab.external-dns.metrics.enable {
+      config = lib.mkIf (cfg.enable && cfg.metrics.enable) {
         homelab.alloy.monitors = {
           external-dns = {
             podPort = 7979;

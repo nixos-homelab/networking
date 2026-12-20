@@ -2,9 +2,9 @@
 # libdns webhook
 {
   homelab.features.external-dns =
-    { ... }:
+    { lib, config, ... }:
     {
-      config = {
+      config = lib.mkIf config.homelab.external-dns.enable {
         homelab.alloy.logs.pods = {
           external-dns = {
             format = "go";
