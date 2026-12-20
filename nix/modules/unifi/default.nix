@@ -19,7 +19,7 @@ in
       mongodb-7_0 =
         (import inputs.nixpkgs-mongodb-pin {
           system = pkgs.stdenv.hostPlatform.system;
-          config.allowUnfreePredicate = config.nixpkgs.config.allowUnfreePredicate;
+          inherit (config.nixpkgs) config;
         }).mongodb-7_0;
       unifiPkg = pkgs.stdenvNoCC.mkDerivation {
         name = "mk-unifi-home";
