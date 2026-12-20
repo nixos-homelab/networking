@@ -124,72 +124,20 @@
                 }
               ];
             };
-            # The workloads of this flake with the contracts of homepage, Alloy, Grafana, Loki and Mimir and none of their
-            # implementations; the PostgreSQL and Redis implementations only where a workload asserts on their presence.
-            # The manifests as `manifests` checks them, none of the five present, nothing deployed for Alloy to scrape
-            checks.without-providers =
-              let
-                providers = [
-                  "alloy"
-                  "grafana"
-                  "homepage"
-                  "loki"
-                  "mimir"
-                ];
-                inherit
-                  (inputs.nixpkgs.lib.nixosSystem {
-                    modules = [
-                      inputs.homelab-shared.nixosModules.k3s
-                      inputs.homelab-shared.lib.checks.certManagerFixture
-                    ]
-                    ++ features
-                    ++ map (p: inputs.homelab-monitoring.nixosModules."${p}-contract") [
-                      "alloy"
-                      "grafana"
-                      "loki"
-                      "mimir"
-                    ]
-                    ++ [
-                      inputs.homelab-shared.nixosModules.homepage-contract
-                      inputs.homelab-shared.lib.checks.fixture
-                      { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
-                      ./nix/tests/config.nix
-                      {
-                        nixpkgs.config.allowUnfreePackages = [
-                          "unifi-controller"
-                          "mongodb"
-                        ];
-                      }
-                    ];
-                  })
-                  config
-                  ;
-                present = lib.filter (p: config.homelab.${p}.present) providers;
-              in
-              assert lib.assertMsg (present == [ ]) "Present without an implementation: ${toString present}";
-              pkgs.runCommand "without-providers"
+            # The workloads of this flake without the providers of what they write for
+            checks.without-providers = inputs.homelab-monitoring.lib.providers.check {
+              inherit pkgs;
+              modules = features ++ [
+                inputs.homelab-shared.lib.checks.certManagerFixture
+                ./nix/tests/config.nix
                 {
-                  nativeBuildInputs = [ pkgs.yq-go ];
-                  manifests = inputs.homelab-shared.lib.checks.manifests {
-                    inherit pkgs config;
-                    name = "without-providers";
-                  };
+                  nixpkgs.config.allowUnfreePackages = [
+                    "unifi-controller"
+                    "mongodb"
+                  ];
                 }
-                ''
-                  # The cert-manager release serves its metrics whether or not anything scrapes them
-                  all=$(yq e -N '(.items[]? // .)
-                    | select(.kind == "ServiceMonitor" or .kind == "PodMonitor"
-                      or (.kind == "Service" and ([.spec.ports[]? | select(.name // "" | test("metrics"))] | length > 0))
-                      or ([.. | select(tag == "!!map") | select(has("image") and (.name | tag == "!!str"))
-                        | select(.name | test("exporter"))] | length > 0))
-                    | (.metadata.namespace // "") + "/" + .kind + "/" + .metadata.name' ${config.homelab.cluster.payload}/*.yaml)
-                  scraped=$(grep -v '^cert-manager/' <<<"$all" || true)
-                  if [[ -n $scraped ]]; then
-                    printf "Deployed for Alloy to scrape:\n%s\n" "$scraped" >&2
-                    exit 1
-                  fi
-                  touch $out
-                '';
+              ];
+            };
             # The PromQL of this flake's alert rules through promtool, with Grafana on to have them
             checks.promql = inputs.homelab-monitoring.lib.alerts.check {
               inherit pkgs;
