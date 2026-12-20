@@ -27,7 +27,7 @@ pkgs.testers.runNixOSTest {
       ];
       networking.hostName = lib.mkForce "node";
       # On a real machine the data directory is a filesystem of its own, which exists before k3s starts
-      homelab.k3s.dataDir = lib.mkForce "/var/lib/k3s";
+      homelab.k3s.dataDir = "/var/lib/k3s";
       systemd.tmpfiles.rules = [ "d /var/lib/k3s 0700 root root -" ];
       homelab.unifi.enable = false;
       homelab.netutils.enable = false;
