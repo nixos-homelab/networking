@@ -74,6 +74,7 @@
         ];
         systems = import systems;
         flake.lib.toPorts = import ./nix/lib/to-ports.nix;
+        flake.lib.crds = import ./nix/lib/crds.nix { inherit inputs lib; };
         perSystem =
           {
             config,

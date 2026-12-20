@@ -34,18 +34,7 @@ in
               chartHash = hash;
             }
           );
-      gatewayAPI =
-        inputs.homelab-shared.lib.pins.locked ../../../.github/pins.lock "experimental-install"
-          pins."kubernetes-sigs/gateway-api"
-          (
-            hash:
-            pkgs.fetchurl {
-              url = "https://github.com/kubernetes-sigs/gateway-api/releases/download/${
-                pins."kubernetes-sigs/gateway-api"
-              }/experimental-install.yaml";
-              inherit hash;
-            }
-          );
+      inherit (self.lib.crds.pinned pkgs) gatewayAPI;
       # The chart's images, preloaded from images.lock
       cilium = inputs.homelab-shared.lib.images.chart pkgs ./images.lock (
         kubelib.buildHelmChart {
