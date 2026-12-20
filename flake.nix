@@ -164,6 +164,18 @@
                   ./nix/tests/config.nix
                 ];
             };
+            # The dashboards of this flake's workloads against the JSON schemas of the Grafana Foundation SDK
+            checks.dashboards = inputs.homelab-monitoring.lib.grafana.check {
+              inherit pkgs;
+              inputs = hostInputs;
+              modules =
+                features
+                ++ lib.attrValues hosts
+                ++ [
+                  inputs.homelab-shared.lib.checks.certManagerFixture
+                  ./nix/tests/config.nix
+                ];
+            };
             # The parsers of this flake's workloads on their examples, through the pinned Alloy and Loki
             checks.logs = inputs.homelab-monitoring.lib.logs.check {
               inherit pkgs;
