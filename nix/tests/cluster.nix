@@ -6,7 +6,26 @@
   inputs,
   pkgs,
 }:
-pkgs.testers.runNixOSTest {
+inputs.homelab-shared.lib.vm.suite {
+  inherit pkgs;
+  prelude = [
+    ./cluster.py
+    ../modules/privacy-vpn/test.py
+    ../modules/client-vpn/setup.py
+    ../modules/cilium/ready.py
+    ../modules/client-vpn/ready.py
+    ./lan.py
+  ];
+  cases = [
+    {
+      name = "cilium";
+      files = [ ../modules/cilium/test.py ];
+    }
+    {
+      name = "client-vpn";
+      files = [ ../modules/client-vpn/test.py ];
+    }
+  ];
   name = "cluster";
   nodes.node =
     {
@@ -22,13 +41,9 @@ pkgs.testers.runNixOSTest {
       ]
       ++ features
       ++ [
-        inputs.homelab-shared.lib.checks.fixture
+        inputs.homelab-shared.lib.vm.node
         ./config.nix
       ];
-      networking.hostName = lib.mkForce "node";
-      # On a real machine the data directory is a filesystem of its own, which exists before k3s starts
-      homelab.k3s.dataDir = "/var/lib/k3s";
-      systemd.tmpfiles.rules = [ "d /var/lib/k3s 0700 root root -" ];
       homelab.unifi.enable = false;
       homelab.netutils.enable = false;
       # UniFi imports cert-manager, whose issuers this machine lacks
@@ -80,11 +95,6 @@ pkgs.testers.runNixOSTest {
         localLANCIDR4 = lib.mkForce "192.168.1.0/24";
         localLANCIDR6 = lib.mkForce "2001:db8:1::/64";
       };
-      # k3s waits for a default route of each family; the test network has none
-      networking.defaultGateway = {
-        address = "192.168.1.254";
-        interface = "eth1";
-      };
       networking.defaultGateway6 = {
         address = "2001:db8:1::fe";
         interface = "eth1";
@@ -113,5 +123,4 @@ pkgs.testers.runNixOSTest {
       # For the pods allowed to reach the LAN
       networking.firewall.allowedTCPPorts = [ 8000 ];
     };
-  testScript = builtins.readFile ./cluster.py;
 }

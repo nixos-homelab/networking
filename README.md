@@ -107,3 +107,10 @@ Importing a module turns its workload on; `homelab.<name>.enable = false` turns 
 - **homepage**: the layout of the Networking section of homepage
   (`homelab.homepage.sections.Networking`), against the homepage contract
   of `homelab-shared`.
+
+## VM tests
+
+`nix build -L --no-link .#nixosTests.cluster` runs the full suite.
+`.#testCases.cluster.cilium` exercises the policies and Gateway.
+`.#testCases.cluster.client-vpn` exercises the tunnel. Both start the node
+and LAN client and check VPN and Cilium readiness first.
