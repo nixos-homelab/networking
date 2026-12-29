@@ -47,7 +47,6 @@ with subtest("networking: internet egress reaches a public address and not the L
     node.fail(reaches("internet-probe", lan_ip, 8000))
 
 with subtest("networking: a port opened to a CIDR group lets that group in, on that port alone"):
-    node.wait_until_succeeds(f"{kubectl} -n target rollout status deploy/target --timeout=10s", timeout=300)
     node.wait_until_succeeds(f"{kubectl} -n target get cnp target-from-local-lan", timeout=300)
     target = node.succeed(
         f"{kubectl} -n target get pod -l app.kubernetes.io/name=target -o jsonpath='{{.items[0].status.podIP}}'"
